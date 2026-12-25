@@ -70,3 +70,9 @@ node tools/preview.mjs
 ## 已知限制與下一步
 - Beta 期僅 `en` / `zh-TW` / `zh-CN` 具完整工具文案，轉正時補齊其餘 15 語系完整翻譯。
 - 光線劇烈變化或強烈陰影可能短暫觸發 `HandIn`，可於「？」內調整動態靈敏度與清晰度門檻；未來可評估加入區域框選 ROI 與連拍後一鍵轉 PDF。
+
+## 補推與公開上架紀錄（2026-12-26）
+- **GitHub 儲存庫**：[peterkuo/handsfree-log](https://github.com/peterkuo/handsfree-log)（public，`main`）
+- **正式網址 / Pages**：[https://peterkuo.github.io/handsfree-log/](https://peterkuo.github.io/handsfree-log/)（`main` / `/` 已啟用）
+- **交付版本**：`v001`（程式提交 `4c67959eab093f0770fcc0e4e79d167996439e82`，純交接紀錄不升版）
+- **公開目錄佇列**：已投遞進 `webapp-kit` `directory-queue`，待全批補推完成後合批同步至 `webApps`。
