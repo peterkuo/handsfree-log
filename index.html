@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f4f2ec">
+  <meta name="description" content="HandsfreeLog — 100% local overhead auto-capture camera for counting cash, receipts, and handover items with zero button presses. Export timestamped contact sheets and original ZIP archives.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="HandsfreeLog">
+  <meta property="og:description" content="Overhead hands-free handover camera: detects hand in, paper settled, and sharpness locally in your browser. Export timestamped contact sheets and ZIP archives with zero uploads.">
+  <title>HandsfreeLog</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./zip.js"></script>
+  <script defer src="./engine.js"></script>
+  <script defer src="./demo-scene.js"></script>
+  <script defer src="./export.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span id="errorText" data-text="unexpectedError">Something went wrong locally. Your captured items may still be safe.</span>
+    <div class="error-actions">
+      <button id="errorReload" type="button" data-text="reloadBtn">Reload</button>
+      <button id="errorReset" type="button" data-text="resetPrefsBtn">Reset settings</button>
+    </div>
+  </div>
+
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-line">
+        <strong id="appTitle" data-text="appTitle">HandsfreeLog</strong>
+        <span class="meta-inline" dir="ltr"><small id="version">v001</small><span class="beta-tag"> · Beta</span><span class="byline"> by TaiOne</span></span>
+      </div>
+      <div class="topbar-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <section class="stage-col" aria-label="Capture stage">
+        <div class="viewport-wrap" id="viewportWrap">
+          <canvas id="stageCanvas" width="960" height="600" aria-label="Overhead capture preview"></canvas>
+          <video id="cameraVideo" playsinline muted autoplay hidden></video>
+
+          <div class="hud-top">
+            <span id="statePill" class="state-pill state-idle" role="status" aria-live="polite">
+              <span class="state-dot" aria-hidden="true"></span>
+              <span id="stateLabel" data-text="stateIdle">Ready</span>
+            </span>
+            <span id="sourceBadge" class="source-badge" data-text="modeDemo">Demo Desk</span>
+          </div>
+
+          <div class="hud-bottom">
+            <span id="captureBadge" class="capture-badge" dir="ltr">#00</span>
+            <span id="blurAlert" class="blur-alert" role="status" hidden data-text="blurRejected">Blurry frame skipped</span>
+          </div>
+
+          <div id="shutterFlash" class="shutter-flash" aria-hidden="true"></div>
+        </div>
+
+        <div class="telemetry" aria-label="Live sensor metrics">
+          <div class="metric">
+            <div class="metric-head">
+              <span data-text="metricMotion">Motion</span>
+              <span id="motionVal" class="num" dir="ltr">0.0</span>
+            </div>
+            <div class="bar-track" aria-hidden="true">
+              <div id="motionBar" class="bar-fill motion-fill"></div>
+              <div id="motionMark" class="bar-mark"></div>
+            </div>
+          </div>
+
+          <div class="metric">
+            <div class="metric-head">
+              <span data-text="metricSharp">Sharpness</span>
+              <span id="sharpVal" class="num" dir="ltr">0</span>
+            </div>
+            <div class="bar-track" aria-hidden="true">
+              <div id="sharpBar" class="bar-fill sharp-fill"></div>
+              <div id="sharpMark" class="bar-mark"></div>
+            </div>
+          </div>
+
+          <div class="metric">
+            <div class="metric-head">
+              <span data-text="metricSettle">Settle</span>
+              <span id="settleVal" class="num" dir="ltr">0.4s</span>
+            </div>
+            <div class="bar-track" aria-hidden="true">
+              <div id="settleBar" class="bar-fill settle-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="primary-controls">
+          <button id="toggleRun" type="button" class="btn-primary">
+            <span id="toggleRunLabel" data-text="startAuto">Start Hands-Free</span>
+          </button>
+          <button id="manualSnap" type="button" class="btn-secondary" data-text="manualSnap">Snap</button>
+          <button id="sourceToggle" type="button" class="btn-secondary" data-text="useCamera">Camera</button>
+          <button id="soundToggle" type="button" class="btn-icon" aria-pressed="true" data-text="soundOn">Sound On</button>
+        </div>
+
+        <div id="demoBar" class="demo-bar">
+          <div class="demo-actions">
+            <button id="demoFlip" type="button" class="btn-demo" data-text="demoFlip">Simulate Next Item</button>
+            <button id="demoBlur" type="button" class="btn-demo-subtle" data-text="demoBlur">Test Blur Skip</button>
+          </div>
+          <div class="scene-switch" role="group" aria-label="Demo deck">
+            <button id="sceneBills" type="button" class="scene-chip active" data-scene="bills" data-text="sceneBills">Cash</button>
+            <button id="sceneReceipts" type="button" class="scene-chip" data-scene="receipts" data-text="sceneReceipts">Receipts</button>
+            <button id="sceneParcels" type="button" class="scene-chip" data-scene="parcels" data-text="sceneParcels">Parcels</button>
+          </div>
+          <p class="demo-hint" data-text="demoHint">No camera needed here — tap “Simulate Next Item” or drag across the desk to trigger real motion + sharpness detection.</p>
+        </div>
+
+        <p id="cameraHint" class="camera-hint" hidden></p>
+      </section>
+
+      <aside class="log-col" aria-label="Captured log">
+        <div class="log-header">
+          <div class="log-summary">
+            <strong id="countLabel" class="num">0 items</strong>
+            <span id="elapsedLabel" class="num muted" dir="ltr">00:00</span>
+          </div>
+          <div class="log-tools">
+            <button id="undoBtn" type="button" class="btn-ghost" hidden data-text="undoBtn">Undo</button>
+            <button id="clearBtn" type="button" class="btn-ghost danger-text" data-text="clear">Clear</button>
+          </div>
+        </div>
+
+        <div class="session-title-row">
+          <input id="sessionTitle" type="text" maxlength="48" placeholder="Handover label (optional)" aria-label="Handover label">
+        </div>
+
+        <div id="captureList" class="capture-list" role="list">
+          <div id="emptyState" class="empty-state">
+            <p class="empty-title" data-text="emptyTitle">No frames captured yet</p>
+            <p class="empty-sub" data-text="emptySub">Press Start Hands-Free, then swap bills or documents. Frames are captured automatically 0.4s after your hand leaves.</p>
+          </div>
+        </div>
+
+        <div class="export-bar">
+          <button id="exportSheet" type="button" class="btn-export-primary" disabled data-text="exportSheet">Export Contact Sheet</button>
+          <button id="exportZip" type="button" class="btn-export-secondary" disabled data-text="exportZip">Export ZIP</button>
+          <button id="shareSheet" type="button" class="btn-export-icon" disabled hidden data-text="shareBtn">Share</button>
+        </div>
+        <p class="privacy-note" data-text="privacyNote">100% local in your browser. Zero uploads.</p>
+      </aside>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="previewDialog" class="preview-dialog" aria-labelledby="previewHeading">
+    <form method="dialog" class="dialog-head">
+      <h2 id="previewHeading" dir="ltr">#01</h2>
+      <button id="previewClose" type="submit" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <div class="preview-body">
+      <img id="previewImg" alt="Captured frame preview">
+      <div class="preview-meta">
+        <span id="previewTime" class="num" dir="ltr"></span>
+        <span id="previewSharp" class="num"></span>
+      </div>
+      <label class="field">
+        <span data-text="noteLabel">Item note</span>
+        <input id="previewNote" type="text" maxlength="80" placeholder="Optional note">
+      </label>
+    </div>
+    <div class="preview-actions">
+      <button id="previewPrev" type="button" class="btn-secondary" data-text="prevItem">Prev</button>
+      <button id="previewNext" type="button" class="btn-secondary" data-text="nextItem">Next</button>
+      <button id="previewDelete" type="button" class="btn-danger" data-text="deleteItem">Delete</button>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" class="help-dialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="submit" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <div class="share-row">
+      <button id="shareApp" type="button" class="btn-secondary" data-text="shareApp">Share HandsfreeLog link</button>
+    </div>
+
+    <div class="guide-section">
+      <h3 data-text="guideHowTitle">Quick workflow</h3>
+      <p data-text="guideStep1"></p>
+      <p data-text="guideStep2"></p>
+      <p data-text="guideStep3"></p>
+      <p data-text="guideAudioNote"></p>
+    </div>
+
+    <div class="prefs-section">
+      <h3 data-text="prefsTitle">Detection settings</h3>
+      <label class="pref-row">
+        <span data-text="prefSettle">Settle delay</span>
+        <select id="prefSettle">
+          <option value="300">0.3s</option>
+          <option value="400">0.4s</option>
+          <option value="600">0.6s</option>
+          <option value="900">0.9s</option>
+        </select>
+      </label>
+      <label class="pref-row">
+        <span data-text="prefSens">Motion sensitivity</span>
+        <select id="prefSens">
+          <option value="low" data-text="sensLow">Low</option>
+          <option value="std" data-text="sensStd">Standard</option>
+          <option value="high" data-text="sensHigh">High</option>
+        </select>
+      </label>
+      <label class="pref-row">
+        <span data-text="prefSharp">Sharpness threshold</span>
+        <div class="range-wrap">
+          <input id="prefSharp" type="range" min="4" max="80" step="2" value="14">
+          <output id="prefSharpOut" class="num" dir="ltr">14</output>
+        </div>
+      </label>
+      <label class="pref-row check-row">
+        <span data-text="prefDupGuard">Skip duplicate unchanged frames</span>
+        <input id="prefDupGuard" type="checkbox" checked>
+      </label>
+      <div class="pref-buttons">
+        <button id="testToneBtn" type="button" class="btn-secondary" data-text="testTone">Test audio cues</button>
+        <button id="resetPrefsBtn" type="button" class="btn-ghost" data-text="resetPrefsBtn">Reset settings</button>
+      </div>
+    </div>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="handsfree-log.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      <a id="moreApps" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
+    </footer>
+  </dialog>
+</body>
+</html>

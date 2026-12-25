@@ -1,0 +1,4269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f4f2ec">
+  <meta name="description" content="HandsfreeLog — 100% local overhead auto-capture camera for counting cash, receipts, and handover items with zero button presses. Export timestamped contact sheets and original ZIP archives.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="HandsfreeLog">
+  <meta property="og:description" content="Overhead hands-free handover camera: detects hand in, paper settled, and sharpness locally in your browser. Export timestamped contact sheets and ZIP archives with zero uploads.">
+  <title>HandsfreeLog</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f4f2ec;
+  --surface: #fdfcf8;
+  --surface-alt: #eceae2;
+  --ink: #232a25;
+  --muted: #565f59;
+  --accent: #2f5e4e;
+  --accent-hover: #244a3d;
+  --warn: #a85619;
+  --alert: #9e2d2d;
+  --line: #d9d6cb;
+  --radius: 14px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  color-scheme: light;
+}
+
+@supports (height: 1svh) {
+  :root {
+    --top-gap: clamp(32px, 4.5svh, 56px);
+  }
+}
+
+@media (max-height: 520px) {
+  :root {
+    --top-gap: 24px;
+  }
+}
+
+@media (min-width: 900px) and (min-height: 680px) {
+  :root {
+    --top-gap: 12px;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  overflow-x: hidden;
+}
+
+body {
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(12px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.error-banner {
+  max-width: 78rem;
+  margin: 0 auto 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--alert);
+  background: #f9eded;
+  color: #5c1919;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.error-banner[hidden] {
+  display: none;
+}
+
+.error-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.shell {
+  width: min(100%, 78rem);
+  margin: 0 auto;
+  display: grid;
+  gap: 12px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.brand-line strong {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.meta-inline {
+  font-size: 0.84rem;
+  color: var(--muted);
+  white-space: nowrap;
+  user-select: text;
+}
+
+.meta-inline small {
+  font-size: inherit;
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.beta-tag {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.byline {
+  color: var(--muted);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 120ms ease, filter 120ms ease, border-color 120ms ease;
+}
+
+button:hover:not(:disabled), #offline:hover {
+  background: var(--surface-alt);
+}
+
+button:active:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+  padding-inline: 8px;
+}
+
+.icon-btn {
+  width: var(--tap-min);
+  padding: 0;
+  font-weight: 700;
+  font-size: 1.05rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+@media (min-width: 920px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1.38fr) minmax(300px, 0.85fr);
+    gap: 18px;
+  }
+}
+
+.stage-col {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.viewport-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #232823;
+  user-select: none;
+  touch-action: none;
+}
+
+@media (min-width: 920px) {
+  .viewport-wrap {
+    max-height: clamp(320px, calc(100dvh - 300px), 470px);
+    aspect-ratio: 16 / 9.2;
+  }
+}
+
+#stageCanvas, #cameraVideo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.hud-top, .hud-bottom {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.hud-top {
+  top: 10px;
+}
+
+.hud-bottom {
+  bottom: 10px;
+}
+
+.state-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  background: rgba(25, 31, 27, 0.84);
+  color: #f8f7f2;
+  min-height: 30px;
+  white-space: nowrap;
+}
+
+.state-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #a5ada7;
+  flex-shrink: 0;
+}
+
+.state-armed .state-dot {
+  background: #57c28e;
+}
+
+.state-hand .state-dot {
+  background: #e9a448;
+}
+
+.state-settle .state-dot {
+  background: #f0c94f;
+}
+
+.state-capture {
+  background: rgba(47, 94, 78, 0.94);
+}
+
+.state-capture .state-dot {
+  background: #ffffff;
+}
+
+.state-blur {
+  background: rgba(158, 45, 45, 0.94);
+}
+
+.state-blur .state-dot {
+  background: #ffd3d3;
+}
+
+.source-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(25, 31, 27, 0.72);
+  color: #efeee8;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.capture-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(25, 31, 27, 0.8);
+  color: #fdfcf8;
+  font-size: 0.92rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.blur-alert {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(158, 45, 45, 0.94);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.blur-alert[hidden] {
+  display: none;
+}
+
+.shutter-flash {
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease-out;
+}
+
+.shutter-flash.flash {
+  opacity: 0.72;
+  transition: none;
+}
+
+.telemetry {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+
+.metric {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.metric-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.metric-head .num {
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.84rem;
+}
+
+.bar-track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  transition: width 60ms linear;
+}
+
+.motion-fill {
+  background: var(--warn);
+}
+
+.sharp-fill {
+  background: var(--accent);
+}
+
+.sharp-fill.low {
+  background: var(--alert);
+}
+
+.settle-fill {
+  background: #c89824;
+}
+
+.bar-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--ink);
+  opacity: 0.55;
+  left: 20%;
+}
+
+.primary-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) repeat(3, minmax(0, 0.78fr));
+  gap: 8px;
+}
+
+@media (max-width: 500px) {
+  .primary-controls {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .primary-controls .btn-primary {
+    grid-column: 1 / -1;
+  }
+}
+
+.btn-primary {
+  min-height: 52px;
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+  font-weight: 700;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.btn-primary.running {
+  background: var(--alert);
+  border-color: var(--alert);
+}
+
+.btn-primary.running:hover:not(:disabled) {
+  background: #802222;
+  border-color: #802222;
+}
+
+.btn-secondary {
+  background: var(--surface);
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+
+.btn-icon {
+  background: var(--surface);
+  font-size: 0.86rem;
+  font-weight: 600;
+  padding-inline: 6px;
+  white-space: nowrap;
+}
+
+.btn-icon[aria-pressed="false"] {
+  color: var(--muted);
+  background: var(--surface-alt);
+}
+
+.demo-bar {
+  background: var(--surface);
+  border: 1px dashed #bfbbae;
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  display: grid;
+  gap: 6px;
+}
+
+.demo-bar[hidden] {
+  display: none;
+}
+
+.demo-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.btn-demo {
+  background: #e9efe9;
+  border-color: #b7c8bc;
+  color: #1e4235;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.btn-demo:hover:not(:disabled) {
+  background: #dce6de;
+}
+
+.btn-demo-subtle {
+  background: #f5ede9;
+  border-color: #d7c0b7;
+  color: #6b2f21;
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.btn-demo-subtle:hover:not(:disabled) {
+  background: #eddfd9;
+}
+
+.scene-switch {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.scene-chip {
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: var(--surface-alt);
+  border-color: transparent;
+}
+
+.scene-chip.active {
+  background: var(--ink);
+  color: #fdfcf8;
+}
+
+.demo-hint, .camera-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.camera-hint {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f4efe3;
+  border: 1px solid #dfd3b5;
+  color: #5b4416;
+}
+
+.camera-hint[hidden] {
+  display: none;
+}
+
+/* Right Log Column */
+.log-col {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px;
+  display: grid;
+  grid-template-rows: auto auto minmax(180px, 1fr) auto auto;
+  gap: 10px;
+  min-width: 0;
+}
+
+@media (min-width: 920px) {
+  .log-col {
+    height: min(670px, calc(100dvh - 86px));
+    min-height: 520px;
+  }
+}
+
+.log-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.log-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.log-summary strong {
+  font-size: 1.04rem;
+}
+
+.log-tools {
+  display: flex;
+  gap: 6px;
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: var(--line);
+  min-height: 38px;
+  padding: 4px 10px;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.btn-ghost[hidden] {
+  display: none;
+}
+
+.danger-text {
+  color: var(--alert);
+}
+
+.session-title-row input {
+  width: 100%;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  padding: 6px 10px;
+  font-size: 0.92rem;
+}
+
+.capture-list {
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  align-content: start;
+  gap: 8px;
+  padding: 2px;
+  min-height: 160px;
+  max-height: 420px;
+}
+
+@media (min-width: 920px) {
+  .capture-list {
+    max-height: none;
+  }
+}
+
+.empty-state {
+  grid-column: 1 / -1;
+  padding: 28px 14px;
+  text-align: center;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.empty-title {
+  margin: 0 0 6px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.empty-sub {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.shot-card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto auto;
+  padding: 0;
+  text-align: left;
+  min-width: 0;
+}
+
+.shot-thumb-btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #232823;
+  overflow: hidden;
+  min-height: 76px;
+}
+
+.shot-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.shot-num {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(25, 31, 27, 0.85);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.shot-meta {
+  padding: 5px 7px;
+  display: grid;
+  gap: 2px;
+  font-size: 0.74rem;
+  user-select: text;
+}
+
+.shot-meta-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.shot-sharp {
+  color: var(--accent);
+}
+
+.shot-note {
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.export-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.export-bar.has-share {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr) auto;
+}
+
+.btn-export-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.9rem;
+  min-height: 48px;
+}
+
+.btn-export-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.btn-export-secondary {
+  background: var(--surface-alt);
+  border-color: var(--line);
+  font-weight: 700;
+  font-size: 0.9rem;
+  min-height: 48px;
+}
+
+.btn-export-icon {
+  min-height: 48px;
+  padding-inline: 12px;
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+
+.btn-export-icon[hidden] {
+  display: none;
+}
+
+.privacy-note {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  background: #222924;
+  color: #fdfcf8;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  z-index: 50;
+  pointer-events: none;
+  max-width: min(92vw, 28rem);
+  text-align: center;
+}
+
+.toast[hidden] {
+  display: none;
+}
+
+/* Dialogs */
+dialog {
+  color: var(--ink);
+  width: min(94vw, 32rem);
+  max-height: 88dvh;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 18px 20px;
+}
+
+dialog::backdrop {
+  background: rgba(24, 30, 26, 0.42);
+}
+
+.preview-dialog {
+  width: min(94vw, 42rem);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.preview-body {
+  display: grid;
+  gap: 10px;
+}
+
+.preview-body img {
+  width: 100%;
+  max-height: 55dvh;
+  object-fit: contain;
+  border-radius: 10px;
+  background: #1d221e;
+}
+
+.preview-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.field input {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 10px;
+  background: var(--bg);
+}
+
+.preview-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.preview-actions button {
+  flex: 1 0 5rem;
+}
+
+.btn-danger {
+  background: #f6e7e7;
+  border-color: #d9b4b4;
+  color: #7d1f1f;
+  font-weight: 700;
+}
+
+.share-row {
+  margin-bottom: 12px;
+}
+
+.share-row button {
+  width: 100%;
+}
+
+.guide-section, .prefs-section {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  margin-top: 10px;
+}
+
+.guide-section h3, .prefs-section h3, .help-dialog h3 {
+  margin: 0 0 6px;
+  font-size: 0.96rem;
+}
+
+.guide-section p {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.9rem;
+  padding-block: 3px;
+}
+
+.pref-row select {
+  min-width: 7.5rem;
+  min-height: 38px;
+  font-size: 0.88rem;
+}
+
+.range-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.range-wrap input[type="range"] {
+  width: 120px;
+}
+
+.check-row input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+
+.pref-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.pref-buttons button {
+  flex: 1 0 auto;
+  min-height: 40px;
+}
+
+#update[hidden] {
+  display: none;
+}
+
+#update {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  padding: 9px 12px;
+  background: var(--surface-alt);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#update:disabled {
+  opacity: 0.6;
+}
+
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.9rem;
+}
+
+#offline {
+  display: block;
+  margin-top: 12px;
+  text-align: center;
+  text-decoration: none;
+  background: var(--surface-alt);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#offline small {
+  color: var(--muted);
+  font-weight: 400;
+  margin-inline-start: 4px;
+}
+
+#versions {
+  margin-block: 12px;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--accent);
+}
+
+#versions[open] {
+  padding-bottom: 10px;
+}
+
+#versions p {
+  margin: 6px 0 12px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.current-version {
+  font-weight: 600;
+}
+
+#pastVersions {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+#pastVersions div {
+  flex: 1 0 6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+#pastVersions time {
+  display: block;
+  font-weight: 400;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+#pastVersions a, #allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  background: var(--surface-alt);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 10px;
+  min-width: 48px;
+  min-height: 44px;
+  text-align: center;
+  touch-action: manipulation;
+}
+
+#pastVersions span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 2 0 max-content;
+  max-width: 100%;
+}
+
+#allVersions {
+  width: 100%;
+  margin-top: 4px;
+}
+
+#versions [hidden] {
+  display: none;
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 12px;
+  font-size: 0.88rem;
+  display: grid;
+  gap: 8px;
+}
+
+footer p {
+  margin: 0;
+  color: var(--muted);
+}
+
+footer a {
+  color: var(--accent);
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.more-apps-link {
+  font-weight: 600;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.78rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span id="errorText" data-text="unexpectedError">Something went wrong locally. Your captured items may still be safe.</span>
+    <div class="error-actions">
+      <button id="errorReload" type="button" data-text="reloadBtn">Reload</button>
+      <button id="errorReset" type="button" data-text="resetPrefsBtn">Reset settings</button>
+    </div>
+  </div>
+
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-line">
+        <strong id="appTitle" data-text="appTitle">HandsfreeLog</strong>
+        <span class="meta-inline" dir="ltr"><small id="version">v001</small><span class="beta-tag"> · Beta</span><span class="byline"> by TaiOne</span></span>
+      </div>
+      <div class="topbar-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <section class="stage-col" aria-label="Capture stage">
+        <div class="viewport-wrap" id="viewportWrap">
+          <canvas id="stageCanvas" width="960" height="600" aria-label="Overhead capture preview"></canvas>
+          <video id="cameraVideo" playsinline muted autoplay hidden></video>
+
+          <div class="hud-top">
+            <span id="statePill" class="state-pill state-idle" role="status" aria-live="polite">
+              <span class="state-dot" aria-hidden="true"></span>
+              <span id="stateLabel" data-text="stateIdle">Ready</span>
+            </span>
+            <span id="sourceBadge" class="source-badge" data-text="modeDemo">Demo Desk</span>
+          </div>
+
+          <div class="hud-bottom">
+            <span id="captureBadge" class="capture-badge" dir="ltr">#00</span>
+            <span id="blurAlert" class="blur-alert" role="status" hidden data-text="blurRejected">Blurry frame skipped</span>
+          </div>
+
+          <div id="shutterFlash" class="shutter-flash" aria-hidden="true"></div>
+        </div>
+
+        <div class="telemetry" aria-label="Live sensor metrics">
+          <div class="metric">
+            <div class="metric-head">
+              <span data-text="metricMotion">Motion</span>
+              <span id="motionVal" class="num" dir="ltr">0.0</span>
+            </div>
+            <div class="bar-track" aria-hidden="true">
+              <div id="motionBar" class="bar-fill motion-fill"></div>
+              <div id="motionMark" class="bar-mark"></div>
+            </div>
+          </div>
+
+          <div class="metric">
+            <div class="metric-head">
+              <span data-text="metricSharp">Sharpness</span>
+              <span id="sharpVal" class="num" dir="ltr">0</span>
+            </div>
+            <div class="bar-track" aria-hidden="true">
+              <div id="sharpBar" class="bar-fill sharp-fill"></div>
+              <div id="sharpMark" class="bar-mark"></div>
+            </div>
+          </div>
+
+          <div class="metric">
+            <div class="metric-head">
+              <span data-text="metricSettle">Settle</span>
+              <span id="settleVal" class="num" dir="ltr">0.4s</span>
+            </div>
+            <div class="bar-track" aria-hidden="true">
+              <div id="settleBar" class="bar-fill settle-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="primary-controls">
+          <button id="toggleRun" type="button" class="btn-primary">
+            <span id="toggleRunLabel" data-text="startAuto">Start Hands-Free</span>
+          </button>
+          <button id="manualSnap" type="button" class="btn-secondary" data-text="manualSnap">Snap</button>
+          <button id="sourceToggle" type="button" class="btn-secondary" data-text="useCamera">Camera</button>
+          <button id="soundToggle" type="button" class="btn-icon" aria-pressed="true" data-text="soundOn">Sound On</button>
+        </div>
+
+        <div id="demoBar" class="demo-bar">
+          <div class="demo-actions">
+            <button id="demoFlip" type="button" class="btn-demo" data-text="demoFlip">Simulate Next Item</button>
+            <button id="demoBlur" type="button" class="btn-demo-subtle" data-text="demoBlur">Test Blur Skip</button>
+          </div>
+          <div class="scene-switch" role="group" aria-label="Demo deck">
+            <button id="sceneBills" type="button" class="scene-chip active" data-scene="bills" data-text="sceneBills">Cash</button>
+            <button id="sceneReceipts" type="button" class="scene-chip" data-scene="receipts" data-text="sceneReceipts">Receipts</button>
+            <button id="sceneParcels" type="button" class="scene-chip" data-scene="parcels" data-text="sceneParcels">Parcels</button>
+          </div>
+          <p class="demo-hint" data-text="demoHint">No camera needed here — tap “Simulate Next Item” or drag across the desk to trigger real motion + sharpness detection.</p>
+        </div>
+
+        <p id="cameraHint" class="camera-hint" hidden></p>
+      </section>
+
+      <aside class="log-col" aria-label="Captured log">
+        <div class="log-header">
+          <div class="log-summary">
+            <strong id="countLabel" class="num">0 items</strong>
+            <span id="elapsedLabel" class="num muted" dir="ltr">00:00</span>
+          </div>
+          <div class="log-tools">
+            <button id="undoBtn" type="button" class="btn-ghost" hidden data-text="undoBtn">Undo</button>
+            <button id="clearBtn" type="button" class="btn-ghost danger-text" data-text="clear">Clear</button>
+          </div>
+        </div>
+
+        <div class="session-title-row">
+          <input id="sessionTitle" type="text" maxlength="48" placeholder="Handover label (optional)" aria-label="Handover label">
+        </div>
+
+        <div id="captureList" class="capture-list" role="list">
+          <div id="emptyState" class="empty-state">
+            <p class="empty-title" data-text="emptyTitle">No frames captured yet</p>
+            <p class="empty-sub" data-text="emptySub">Press Start Hands-Free, then swap bills or documents. Frames are captured automatically 0.4s after your hand leaves.</p>
+          </div>
+        </div>
+
+        <div class="export-bar">
+          <button id="exportSheet" type="button" class="btn-export-primary" disabled data-text="exportSheet">Export Contact Sheet</button>
+          <button id="exportZip" type="button" class="btn-export-secondary" disabled data-text="exportZip">Export ZIP</button>
+          <button id="shareSheet" type="button" class="btn-export-icon" disabled hidden data-text="shareBtn">Share</button>
+        </div>
+        <p class="privacy-note" data-text="privacyNote">100% local in your browser. Zero uploads.</p>
+      </aside>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="previewDialog" class="preview-dialog" aria-labelledby="previewHeading">
+    <form method="dialog" class="dialog-head">
+      <h2 id="previewHeading" dir="ltr">#01</h2>
+      <button id="previewClose" type="submit" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <div class="preview-body">
+      <img id="previewImg" alt="Captured frame preview">
+      <div class="preview-meta">
+        <span id="previewTime" class="num" dir="ltr"></span>
+        <span id="previewSharp" class="num"></span>
+      </div>
+      <label class="field">
+        <span data-text="noteLabel">Item note</span>
+        <input id="previewNote" type="text" maxlength="80" placeholder="Optional note">
+      </label>
+    </div>
+    <div class="preview-actions">
+      <button id="previewPrev" type="button" class="btn-secondary" data-text="prevItem">Prev</button>
+      <button id="previewNext" type="button" class="btn-secondary" data-text="nextItem">Next</button>
+      <button id="previewDelete" type="button" class="btn-danger" data-text="deleteItem">Delete</button>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" class="help-dialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="submit" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <div class="share-row">
+      <button id="shareApp" type="button" class="btn-secondary" data-text="shareApp">Share HandsfreeLog link</button>
+    </div>
+
+    <div class="guide-section">
+      <h3 data-text="guideHowTitle">Quick workflow</h3>
+      <p data-text="guideStep1"></p>
+      <p data-text="guideStep2"></p>
+      <p data-text="guideStep3"></p>
+      <p data-text="guideAudioNote"></p>
+    </div>
+
+    <div class="prefs-section">
+      <h3 data-text="prefsTitle">Detection settings</h3>
+      <label class="pref-row">
+        <span data-text="prefSettle">Settle delay</span>
+        <select id="prefSettle">
+          <option value="300">0.3s</option>
+          <option value="400">0.4s</option>
+          <option value="600">0.6s</option>
+          <option value="900">0.9s</option>
+        </select>
+      </label>
+      <label class="pref-row">
+        <span data-text="prefSens">Motion sensitivity</span>
+        <select id="prefSens">
+          <option value="low" data-text="sensLow">Low</option>
+          <option value="std" data-text="sensStd">Standard</option>
+          <option value="high" data-text="sensHigh">High</option>
+        </select>
+      </label>
+      <label class="pref-row">
+        <span data-text="prefSharp">Sharpness threshold</span>
+        <div class="range-wrap">
+          <input id="prefSharp" type="range" min="4" max="80" step="2" value="14">
+          <output id="prefSharpOut" class="num" dir="ltr">14</output>
+        </div>
+      </label>
+      <label class="pref-row check-row">
+        <span data-text="prefDupGuard">Skip duplicate unchanged frames</span>
+        <input id="prefDupGuard" type="checkbox" checked>
+      </label>
+      <div class="pref-buttons">
+        <button id="testToneBtn" type="button" class="btn-secondary" data-text="testTone">Test audio cues</button>
+        <button id="resetPrefsBtn" type="button" class="btn-ghost" data-text="resetPrefsBtn">Reset settings</button>
+      </div>
+    </div>
+
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      <a id="moreApps" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// Base 18-language dictionary from webapp-kit + full en / zh-TW / zh-CN strings for HandsfreeLog Beta.
+// Remaining 15 locales carry complete core shell/update/offline/history strings and cleanly fall back to English for Beta tool labels.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "HandsfreeLog",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "moreApps": "Explore other apps by TaiOne ↗",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "stateIdle": "Ready",
+    "stateArmed": "Watching",
+    "stateHand": "Hand in frame",
+    "stateSettling": "Settling…",
+    "stateCaptured": "Captured!",
+    "stateBlur": "Blurry — skipped",
+    "stateDuplicate": "Unchanged — skipped",
+    "modeDemo": "Demo Desk",
+    "modeCamera": "Live Camera",
+    "blurRejected": "Blurry frame skipped — hold steady",
+    "metricMotion": "Motion",
+    "metricSharp": "Sharpness",
+    "metricSettle": "Settle",
+    "startAuto": "Start Hands-Free",
+    "stopAuto": "Pause",
+    "manualSnap": "Snap",
+    "useCamera": "Camera",
+    "useDemo": "Demo",
+    "soundOn": "Sound On",
+    "soundOff": "Muted",
+    "demoFlip": "Simulate Next Item",
+    "demoBlur": "Test Blur Skip",
+    "sceneBills": "Cash",
+    "sceneReceipts": "Receipts",
+    "sceneParcels": "Parcels",
+    "demoHint": "No camera needed here — tap “Simulate Next Item” or drag across the desk to trigger real motion + sharpness detection.",
+    "cameraHintHttps": "Camera requires HTTPS (or localhost) and permission. Using the interactive Demo Desk so you can test everything right now.",
+    "cameraHintDenied": "Camera access was declined or unavailable. Switched back to the interactive Demo Desk.",
+    "cameraOpening": "Opening rear camera…",
+    "sessionPlaceholder": "Handover label (optional, e.g. Shift Close)",
+    "notePlaceholder": "Optional note for this frame",
+    "noteLabel": "Item note",
+    "emptyTitle": "No frames captured yet",
+    "emptySub": "Press Start Hands-Free, then swap bills or documents. Frames are captured automatically 0.4s after your hand leaves.",
+    "exportSheet": "Export Contact Sheet",
+    "exportZip": "Export ZIP",
+    "shareBtn": "Share",
+    "shareApp": "Share HandsfreeLog link",
+    "privacyNote": "100% local in your browser. Zero uploads.",
+    "undoBtn": "Undo",
+    "prevItem": "Prev",
+    "nextItem": "Next",
+    "deleteItem": "Delete",
+    "unexpectedError": "Something went wrong locally. Your captured items may still be safe.",
+    "reloadBtn": "Reload",
+    "resetPrefsBtn": "Reset settings",
+    "itemsZero": "0 items",
+    "itemsOne": "1 item",
+    "itemsMany": "{n} items",
+    "sharpShort": "Sharp",
+    "toastCaptured": "Captured #{n}",
+    "toastDeleted": "Removed #{n} · Undo available",
+    "toastCleared": "Cleared {n} items · Undo available",
+    "toastUndone": "Restored",
+    "toastExportedSheet": "Contact sheet PNG downloaded",
+    "toastExportedZip": "Original ZIP ({n} items) downloaded",
+    "toastCopied": "Link copied",
+    "toastShareFailed": "Could not share here — link copied or download ready",
+    "toastPrefsReset": "Detection settings reset",
+    "confirmClearAgain": "Tap Clear again to wipe {n} items",
+    "guideHowTitle": "Quick workflow",
+    "guideStep1": "1. Mount your phone above the desk and tap **Start Hands-Free** (or stay on **Demo Desk** to test without a camera).",
+    "guideStep2": "2. Swap bills, receipts, or parcels with both hands. HandsfreeLog waits for your hand to leave, stays steady for **0.4 s**, verifies **Laplacian sharpness**, and plays a rising ding as it numbers each frame.",
+    "guideStep3": "3. When finished, export a timestamped **Contact Sheet PNG** or a lossless **ZIP** with all original JPEGs plus a UTF-8 **manifest.csv**.",
+    "guideAudioNote": "Tip: Keep silent mode off to hear **Hand-in**, **Captured ding**, and **Blur warning** cues. Screen Wake Lock runs only while watching and never uses silent audio.",
+    "prefsTitle": "Detection settings",
+    "prefSettle": "Settle delay",
+    "prefSens": "Motion sensitivity",
+    "sensLow": "Low",
+    "sensStd": "Standard",
+    "sensHigh": "High",
+    "prefSharp": "Sharpness threshold",
+    "prefDupGuard": "Skip duplicate unchanged frames",
+    "testTone": "Test audio cues",
+    "sheetFooter": "Generated locally by HandsfreeLog · Zero uploads",
+    "sheetTitleDefault": "HandsfreeLog Handover",
+    "sourceTagDemo": "demo",
+    "sourceTagCam": "camera",
+    "unsavedLeave": "You have unsaved captured frames. Leave without exporting?"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appTitle": "免動手點交拍",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "clear": "清空",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "stateIdle": "待命中",
+    "stateArmed": "偵測中",
+    "stateHand": "手伸入換紙",
+    "stateSettling": "靜止對焦中…",
+    "stateCaptured": "已抓拍！",
+    "stateBlur": "模糊已攔截",
+    "stateDuplicate": "畫面未變・略過",
+    "modeDemo": "模擬桌面",
+    "modeCamera": "俯拍鏡頭",
+    "blurRejected": "模糊已攔截・請放穩再抽手",
+    "metricMotion": "動態能量",
+    "metricSharp": "清晰度",
+    "metricSettle": "靜止等待",
+    "startAuto": "開始免動手",
+    "stopAuto": "暫停偵測",
+    "manualSnap": "手動拍",
+    "useCamera": "開啟鏡頭",
+    "useDemo": "切回模擬",
+    "soundOn": "音效開",
+    "soundOff": "已靜音",
+    "demoFlip": "模擬換紙（伸手→抓拍）",
+    "demoBlur": "模擬手抖糊片",
+    "sceneBills": "點鈔樣張",
+    "sceneReceipts": "單據憑證",
+    "sceneParcels": "包裹標籤",
+    "demoHint": "桌機無鏡頭也能完整體驗：按「模擬換紙」或直接在桌面拖曳揮手，都會經過真實像素動態與清晰度狀態機偵測。",
+    "cameraHintHttps": "即時鏡頭需要 HTTPS（或 localhost）與相機權限。已自動保持在「模擬桌面」，可立刻完整測試。",
+    "cameraHintDenied": "無法取得相機權限或找不到鏡頭，已切回「模擬桌面」。",
+    "cameraOpening": "正在開啟後鏡頭…",
+    "sessionPlaceholder": "點交標籤（選填，如：12/25 交班點鈔）",
+    "notePlaceholder": "本張備註（選填）",
+    "noteLabel": "本張備註",
+    "emptyTitle": "尚未抓拍任何張數",
+    "emptySub": "按下「開始免動手」，直接雙手翻鈔或換單據。偵測到手抽離靜止 0.4 秒且畫面清晰即自動叮聲編號抓拍。",
+    "exportSheet": "匯出聯絡表長圖",
+    "exportZip": "打包原圖 ZIP",
+    "shareBtn": "分享",
+    "shareApp": "分享「免動手點交拍」連結",
+    "privacyNote": "100% 本機瀏覽器處理，零上傳、不進系統相簿。",
+    "undoBtn": "復原",
+    "prevItem": "上一張",
+    "nextItem": "下一張",
+    "deleteItem": "刪除",
+    "unexpectedError": "發生未預期的本機錯誤，已抓拍的資料可能仍在記憶體中。",
+    "reloadBtn": "重新載入",
+    "resetPrefsBtn": "重設偵測設定",
+    "itemsZero": "0 張",
+    "itemsOne": "1 張",
+    "itemsMany": "{n} 張",
+    "sharpShort": "清晰度",
+    "toastCaptured": "已自動抓拍 #{n}",
+    "toastDeleted": "已移除 #{n}（可按復原）",
+    "toastCleared": "已清空 {n} 張（可按復原）",
+    "toastUndone": "已復原",
+    "toastExportedSheet": "已匯出時間戳聯絡表 PNG",
+    "toastExportedZip": "已打包 {n} 張原圖 ZIP",
+    "toastCopied": "已複製連結",
+    "toastShareFailed": "此裝置不支援直接分享，請改用下載或複製連結",
+    "toastPrefsReset": "偵測設定已恢復預設",
+    "confirmClearAgain": "再按一次「清空」確認清除 {n} 張",
+    "guideHowTitle": "3 秒上手流程",
+    "guideStep1": "1. 架好手機俯拍桌面，按下「**開始免動手**」（沒有鏡頭也可直接在「**模擬桌面**」完整操作）。",
+    "guideStep2": "2. 雙手直接點鈔、翻單據或蓋章。系統偵測到「手伸入→抽離靜止 **0.4 秒**→**Laplacian 清晰度達標**」，會自動發出漸高叮聲並編號抓拍；手抖糊片自動攔截。",
+    "guideStep3": "3. 收工後一鍵匯出附時間戳的「**聯絡表長圖 PNG**」，或包含全部原圖 JPEG 與 UTF-8 **manifest.csv** 的「**原圖 ZIP**」。",
+    "guideAudioNote": "提醒：手機請關閉靜音模式以聽取**伸手低音／抓拍叮聲／模糊警示**。防休眠僅在偵測期間使用螢幕 Wake Lock，絕不使用無聲音訊。",
+    "prefsTitle": "偵測參數設定",
+    "prefSettle": "靜止等待時間",
+    "prefSens": "動態靈敏度",
+    "sensLow": "較鈍（防陰影）",
+    "sensStd": "標準",
+    "sensHigh": "敏感",
+    "prefSharp": "清晰度門檻",
+    "prefDupGuard": "略過未換紙的重複畫面",
+    "testTone": "試聽盲操音效",
+    "sheetFooter": "由 免動手點交拍 本機生成 · 100% 零上傳",
+    "sheetTitleDefault": "免動手點交紀錄",
+    "sourceTagDemo": "demo",
+    "sourceTagCam": "camera",
+    "unsavedLeave": "尚有未匯出的抓拍影像，確定離開嗎？"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appTitle": "免动手点交拍",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "moreApps": "查看 TaiOne 的其他应用 ↗",
+    "clear": "清空",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "stateIdle": "待命中",
+    "stateArmed": "检测中",
+    "stateHand": "手伸入换纸",
+    "stateSettling": "静止对焦中…",
+    "stateCaptured": "已抓拍！",
+    "stateBlur": "模糊已拦截",
+    "stateDuplicate": "画面未变·跳过",
+    "modeDemo": "模拟桌面",
+    "modeCamera": "俯拍镜头",
+    "blurRejected": "模糊已拦截·请放稳再抽手",
+    "metricMotion": "动态能量",
+    "metricSharp": "清晰度",
+    "metricSettle": "静止等待",
+    "startAuto": "开始免动手",
+    "stopAuto": "暂停检测",
+    "manualSnap": "手动拍",
+    "useCamera": "开启镜头",
+    "useDemo": "切回模拟",
+    "soundOn": "音效开",
+    "soundOff": "已静音",
+    "demoFlip": "模拟换纸（伸手→抓拍）",
+    "demoBlur": "模拟手抖糊片",
+    "sceneBills": "点钞样张",
+    "sceneReceipts": "单据凭证",
+    "sceneParcels": "包裹标签",
+    "demoHint": "桌面无镜头也能完整体验：按“模拟换纸”或直接在桌面拖拽挥手，都会经过真实像素动态与清晰度状态机检测。",
+    "cameraHintHttps": "实时镜头需要 HTTPS（或 localhost）与相机权限。已自动保持在“模拟桌面”，可立刻完整测试。",
+    "cameraHintDenied": "无法取得相机权限或找不到镜头，已切回“模拟桌面”。",
+    "cameraOpening": "正在开启后镜头…",
+    "sessionPlaceholder": "点交标签（选填，如：交班点钞）",
+    "notePlaceholder": "本张备注（选填）",
+    "noteLabel": "本张备注",
+    "emptyTitle": "尚未抓拍任何张数",
+    "emptySub": "按下“开始免动手”，直接双手翻钞或换单据。检测到手抽离静止 0.4 秒且画面清晰即自动叮声编号抓拍。",
+    "exportSheet": "导出联络表长图",
+    "exportZip": "打包原图 ZIP",
+    "shareBtn": "分享",
+    "shareApp": "分享“免动手点交拍”链接",
+    "privacyNote": "100% 本地浏览器处理，零上传、不进系统相册。",
+    "undoBtn": "撤销",
+    "prevItem": "上一张",
+    "nextItem": "下一张",
+    "deleteItem": "删除",
+    "unexpectedError": "发生未预期的本地错误，已抓拍的资料可能仍在内存中。",
+    "reloadBtn": "重新加载",
+    "resetPrefsBtn": "重置检测设置",
+    "itemsZero": "0 张",
+    "itemsOne": "1 张",
+    "itemsMany": "{n} 张",
+    "sharpShort": "清晰度",
+    "toastCaptured": "已自动抓拍 #{n}",
+    "toastDeleted": "已移除 #{n}（可撤销）",
+    "toastCleared": "已清空 {n} 张（可撤销）",
+    "toastUndone": "已撤销",
+    "toastExportedSheet": "已导出时间戳联络表 PNG",
+    "toastExportedZip": "已打包 {n} 张原图 ZIP",
+    "toastCopied": "已复制链接",
+    "toastShareFailed": "此设备不支持直接分享，请改用下载或复制链接",
+    "toastPrefsReset": "检测设置已恢复默认",
+    "confirmClearAgain": "再按一次“清空”确认清除 {n} 张",
+    "guideHowTitle": "3 秒上手流程",
+    "guideStep1": "1. 架好手机俯拍桌面，按下“**开始免动手**”（没有镜头也可直接在“**模拟桌面**”完整操作）。",
+    "guideStep2": "2. 双手直接点钞、翻单据或盖章。系统检测到“手伸入→抽离静止 **0.4 秒**→**Laplacian 清晰度达标**”，会自动发出渐高叮声并编号抓拍；手抖糊片自动拦截。",
+    "guideStep3": "3. 收工后一键导出附时间戳的“**联络表长图 PNG**”，或包含全部原图 JPEG 与 UTF-8 **manifest.csv** 的“**原图 ZIP**”。",
+    "guideAudioNote": "提醒：手机请关闭静音模式以听取**伸手低音／抓拍叮声／模糊警示**。防休眠仅在检测期间使用屏幕 Wake Lock，绝不使用无声音频。",
+    "prefsTitle": "检测参数设置",
+    "prefSettle": "静止等待时间",
+    "prefSens": "动态灵敏度",
+    "sensLow": "较钝（防阴影）",
+    "sensStd": "标准",
+    "sensHigh": "敏感",
+    "prefSharp": "清晰度阈值",
+    "prefDupGuard": "跳过未换纸的重复画面",
+    "testTone": "试听盲操音效",
+    "sheetFooter": "由 免动手点交拍 本地生成 · 100% 零上传",
+    "sheetTitleDefault": "免动手点交记录",
+    "sourceTagDemo": "demo",
+    "sourceTagCam": "camera",
+    "unsavedLeave": "尚有未导出的抓拍影像，确定离开吗？"
+  },
+  "ja": {
+    "name": "日本語",
+    "appTitle": "ハンズフリー検品カメラ",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "moreApps": "TaiOne の他のアプリを見る ↗",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+  },
+  "ko": {
+    "name": "한국어",
+    "appTitle": "핸즈프리 인수인계 카메라",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "moreApps": "TaiOne의 다른 앱 보기 ↗",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "es": {
+    "name": "Español",
+    "appTitle": "Registro Manos Libres",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "moreApps": "Ver otras aplicaciones de TaiOne ↗",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+  },
+  "pt": {
+    "name": "Português",
+    "appTitle": "Registro Mãos Livres",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "moreApps": "Ver outros aplicativos de TaiOne ↗",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+  },
+  "fr": {
+    "name": "Français",
+    "appTitle": "Journal Mains Libres",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "moreApps": "Voir les autres applis de TaiOne ↗",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  },
+  "de": {
+    "name": "Deutsch",
+    "appTitle": "Freihand-Übergabe",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "moreApps": "Weitere Apps von TaiOne ansehen ↗",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+  },
+  "it": {
+    "name": "Italiano",
+    "appTitle": "Registro Mani Libere",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "moreApps": "Scopri altre app di TaiOne ↗",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+  },
+  "ru": {
+    "name": "Русский",
+    "appTitle": "Журнал без рук",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "moreApps": "Другие приложения TaiOne ↗",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "appTitle": "Eller Serbest Teslim",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "moreApps": "TaiOne’un diğer uygulamaları ↗",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+  },
+  "ar": {
+    "name": "العربية",
+    "appTitle": "سجل التسليم بدون لمس",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "moreApps": "تطبيقات TaiOne الأخرى ↗",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "appTitle": "हैंड्सफ्री हैंडओवर लॉग",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "moreApps": "TaiOne के अन्य ऐप देखें ↗",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "appTitle": "হ্যান্ডসফ্রি হ্যান্ডওভার লগ",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "moreApps": "TaiOne-এর অন্যান্য অ্যাপ ↗",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "appTitle": "Catat Serah Terima",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "moreApps": "Lihat aplikasi TaiOne lainnya ↗",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appTitle": "Chụp bàn giao rảnh tay",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "moreApps": "Xem ứng dụng khác của TaiOne ↗",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+  },
+  "th": {
+    "name": "ไทย",
+    "appTitle": "ถ่ายส่งมอบแบบไม่ต้องกด",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "moreApps": "ดูแอปอื่นของ TaiOne ↗",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Pure JS zero-dependency ZIP archive writer (STORE method, CRC-32, UTF-8 names)
+// Works 100% offline in browsers and file:// single-file builds.
+const ZipKit = (() => {
+  const crcTable = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let j = 0; j < 8; j++) {
+      c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    }
+    crcTable[i] = c >>> 0;
+  }
+
+  function crc32(bytes) {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) {
+      c = crcTable[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    }
+    return (c ^ 0xffffffff) >>> 0;
+  }
+
+  function dosDateTime(date) {
+    const d = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
+    const year = Math.max(1980, d.getFullYear()) - 1980;
+    const dosDate = ((year & 0x7f) << 9) | (((d.getMonth() + 1) & 0xf) << 5) | (d.getDate() & 0x1f);
+    const dosTime = ((d.getHours() & 0x1f) << 11) | ((d.getMinutes() & 0x3f) << 5) | ((d.getSeconds() >> 1) & 0x1f);
+    return { dosDate, dosTime };
+  }
+
+  function encodeUtf8(str) {
+    return new TextEncoder().encode(String(str));
+  }
+
+  // entries: Array<{ name: string, data: Uint8Array, date?: Date }>
+  function buildZipBytes(entries) {
+    if (!Array.isArray(entries) || entries.length === 0) {
+      throw new Error('ZIP archive requires at least one file.');
+    }
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+
+    for (const entry of entries) {
+      const nameBytes = encodeUtf8(entry.name);
+      const data = entry.data instanceof Uint8Array ? entry.data : new Uint8Array(entry.data);
+      const crc = crc32(data);
+      const { dosDate, dosTime } = dosDateTime(entry.date);
+
+      const localHeader = new Uint8Array(30 + nameBytes.length);
+      const lv = new DataView(localHeader.buffer);
+      lv.setUint32(0, 0x04034b50, true); // Local file header signature
+      lv.setUint16(4, 20, true);         // Version needed
+      lv.setUint16(6, 0x0800, true);     // UTF-8 filename flag
+      lv.setUint16(8, 0, true);          // Method 0 = STORE
+      lv.setUint16(10, dosTime, true);
+      lv.setUint16(12, dosDate, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, data.length, true);
+      lv.setUint32(22, data.length, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);         // Extra length
+      localHeader.set(nameBytes, 30);
+
+      localParts.push(localHeader, data);
+
+      const centralHeader = new Uint8Array(46 + nameBytes.length);
+      const cv = new DataView(centralHeader.buffer);
+      cv.setUint32(0, 0x02014b50, true); // Central directory signature
+      cv.setUint16(4, 20, true);         // Version made by
+      cv.setUint16(6, 20, true);         // Version needed
+      cv.setUint16(8, 0x0800, true);     // UTF-8 flag
+      cv.setUint16(10, 0, true);         // STORE
+      cv.setUint16(12, dosTime, true);
+      cv.setUint16(14, dosDate, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, data.length, true);
+      cv.setUint32(24, data.length, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);         // Extra length
+      cv.setUint16(32, 0, true);         // Comment length
+      cv.setUint16(34, 0, true);         // Disk number
+      cv.setUint16(36, 0, true);         // Internal attrs
+      cv.setUint32(38, 0, true);         // External attrs
+      cv.setUint32(42, offset, true);    // Local header offset
+      centralHeader.set(nameBytes, 46);
+      centralParts.push(centralHeader);
+
+      offset += localHeader.length + data.length;
+    }
+
+    let centralSize = 0;
+    for (const part of centralParts) centralSize += part.length;
+
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, entries.length, true);
+    ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, offset, true);
+    ev.setUint16(20, 0, true);
+
+    const totalLen = offset + centralSize + eocd.length;
+    const out = new Uint8Array(totalLen);
+    let pos = 0;
+    for (const part of localParts) {
+      out.set(part, pos);
+      pos += part.length;
+    }
+    for (const part of centralParts) {
+      out.set(part, pos);
+      pos += part.length;
+    }
+    out.set(eocd, pos);
+    return out;
+  }
+
+  function escapeCsvCell(val) {
+    const s = String(val ?? '');
+    if (/[",\r\n]/.test(s)) return '"' + s.replaceAll('"', '""') + '"';
+    return s;
+  }
+
+  function buildCsvBytes(headers, rows) {
+    const lines = [headers.map(escapeCsvCell).join(',')];
+    for (const row of rows) {
+      lines.push(row.map(escapeCsvCell).join(','));
+    }
+    // UTF-8 BOM so Microsoft Excel reads CJK labels cleanly
+    return encodeUtf8('\uFEFF' + lines.join('\r\n') + '\r\n');
+  }
+
+  function dataUrlToBytes(dataUrl) {
+    const comma = dataUrl.indexOf(',');
+    const bin = atob(dataUrl.slice(comma + 1));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+
+  return { crc32, buildZipBytes, buildCsvBytes, dataUrlToBytes };
+})();
+
+if (typeof module !== 'undefined') module.exports = ZipKit;
+</script>
+<script>
+'use strict';
+
+// Pure JS motion energy + Laplacian sharpness + state machine + Web Audio blind cues.
+// Zero external deps, zero silent audio loops (R020 compliant).
+const HandsfreeEngine = (() => {
+  const SENSITIVITY_PRESETS = {
+    low:  { enter: 10.5, still: 4.0, dupDiff: 5.0 },
+    std:  { enter: 6.2,  still: 2.6, dupDiff: 3.4 },
+    high: { enter: 3.6,  still: 1.7, dupDiff: 2.1 }
+  };
+
+  function rgbaToLuma(rgba, width, height, out) {
+    const len = width * height;
+    const buf = out && out.length === len ? out : new Float32Array(len);
+    for (let i = 0, p = 0; i < len; i++, p += 4) {
+      buf[i] = 0.299 * rgba[p] + 0.587 * rgba[p + 1] + 0.114 * rgba[p + 2];
+    }
+    return buf;
+  }
+
+  // Mean absolute difference inside safe ROI (excludes outer 5% edge jitter).
+  function computeMotionEnergy(currLuma, prevLuma, width, height) {
+    if (!prevLuma || prevLuma.length !== currLuma.length) return 0;
+    const x0 = Math.floor(width * 0.05);
+    const x1 = Math.ceil(width * 0.95);
+    const y0 = Math.floor(height * 0.05);
+    const y1 = Math.ceil(height * 0.95);
+    let sum = 0;
+    let count = 0;
+    for (let y = y0; y < y1; y++) {
+      const row = y * width;
+      for (let x = x0; x < x1; x++) {
+        sum += Math.abs(currLuma[row + x] - prevLuma[row + x]);
+        count++;
+      }
+    }
+    if (!count) return 0;
+    // Scale to friendly 0–100 range (avg luma delta / 255 * 160)
+    return Math.min(100, (sum / count) * 0.72);
+  }
+
+  // Discrete 3x3 Laplacian variance inside center 76% ROI as sharpness score.
+  function computeLaplacianSharpness(luma, width, height) {
+    const x0 = Math.max(1, Math.floor(width * 0.12));
+    const x1 = Math.min(width - 1, Math.ceil(width * 0.88));
+    const y0 = Math.max(1, Math.floor(height * 0.12));
+    const y1 = Math.min(height - 1, Math.ceil(height * 0.88));
+    let sum = 0;
+    let sumSq = 0;
+    let count = 0;
+    for (let y = y0; y < y1; y++) {
+      const r = y * width;
+      for (let x = x0; x < x1; x++) {
+        const i = r + x;
+        const lap = luma[i - width] + luma[i + width] + luma[i - 1] + luma[i + 1] - 4 * luma[i];
+        sum += lap;
+        sumSq += lap * lap;
+        count++;
+      }
+    }
+    if (!count) return 0;
+    const mean = sum / count;
+    const variance = Math.max(0, sumSq / count - mean * mean);
+    // Scaled square-root for intuitive linear slider thresholds (4..80 typical)
+    return Math.round(Math.sqrt(variance) * 10) / 10;
+  }
+
+  // Compact 16x12 average grid signature for duplicate-frame guard.
+  function buildSignature(luma, width, height) {
+    const gw = 16;
+    const gh = 12;
+    const sig = new Float32Array(gw * gh);
+    const cw = width / gw;
+    const ch = height / gh;
+    for (let gy = 0; gy < gh; gy++) {
+      const y0 = Math.floor(gy * ch);
+      const y1 = Math.max(y0 + 1, Math.floor((gy + 1) * ch));
+      for (let gx = 0; gx < gw; gx++) {
+        const x0 = Math.floor(gx * cw);
+        const x1 = Math.max(x0 + 1, Math.floor((gx + 1) * cw));
+        let acc = 0;
+        let n = 0;
+        for (let y = y0; y < y1; y++) {
+          const row = y * width;
+          for (let x = x0; x < x1; x++) {
+            acc += luma[row + x];
+            n++;
+          }
+        }
+        sig[gy * gw + gx] = n ? acc / n : 0;
+      }
+    }
+    return sig;
+  }
+
+  function signatureDiff(a, b) {
+    if (!a || !b || a.length !== b.length) return 100;
+    let sum = 0;
+    for (let i = 0; i < a.length; i++) sum += Math.abs(a[i] - b[i]);
+    return sum / a.length;
+  }
+
+  // Deterministic state machine controller.
+  // States: 'idle' | 'armed' | 'hand' | 'settling' | 'cooldown'
+  function createStateMachine(initialOpts) {
+    const opts = {
+      settleMs: 400,
+      sensitivity: 'std',
+      sharpFloor: 14,
+      dupGuard: true,
+      cooldownMs: 420,
+      ...initialOpts
+    };
+    let state = 'idle';
+    let enterStreak = 0;
+    let settleStart = 0;
+    let cooldownUntil = 0;
+    let lastCapturedSig = null;
+    let capturedCount = 0;
+    let blurRetried = false;
+
+    function thresholds() {
+      return SENSITIVITY_PRESETS[opts.sensitivity] || SENSITIVITY_PRESETS.std;
+    }
+
+    function setOptions(next) {
+      Object.assign(opts, next);
+    }
+
+    function arm(now) {
+      state = 'armed';
+      enterStreak = 0;
+      settleStart = 0;
+      cooldownUntil = now || 0;
+      blurRetried = false;
+    }
+
+    function disarm() {
+      state = 'idle';
+      enterStreak = 0;
+      settleStart = 0;
+      blurRetried = false;
+    }
+
+    function resetCaptures() {
+      lastCapturedSig = null;
+      capturedCount = 0;
+      blurRetried = false;
+    }
+
+    function registerManualCapture(sig) {
+      lastCapturedSig = sig || null;
+      capturedCount++;
+    }
+
+    function step({ now, motion, sharpness, sig }) {
+      const th = thresholds();
+      if (state === 'idle') {
+        return { state, event: null, progress: 0 };
+      }
+      if (state === 'cooldown') {
+        if (now >= cooldownUntil) {
+          state = 'armed';
+          enterStreak = 0;
+          blurRetried = false;
+        }
+        return { state, event: null, progress: 0 };
+      }
+      if (state === 'armed') {
+        if (motion >= th.enter) {
+          enterStreak++;
+          if (enterStreak >= 2) {
+            state = 'hand';
+            enterStreak = 0;
+            blurRetried = false;
+            return { state, event: 'handIn', progress: 0 };
+          }
+        } else {
+          enterStreak = 0;
+        }
+        return { state, event: null, progress: 0 };
+      }
+      if (state === 'hand') {
+        if (motion <= th.still) {
+          state = 'settling';
+          settleStart = now;
+        }
+        return { state, event: null, progress: 0 };
+      }
+      if (state === 'settling') {
+        if (motion >= th.enter) {
+          state = 'hand';
+          settleStart = 0;
+          return { state, event: null, progress: 0 };
+        }
+        const elapsed = Math.max(0, now - settleStart);
+        const progress = Math.min(1, elapsed / opts.settleMs);
+        if (elapsed >= opts.settleMs) {
+          if (sharpness < opts.sharpFloor) {
+            // Skip blurry frame, keep watching cleanly so steady frame can retry
+            state = 'hand';
+            settleStart = 0;
+            if (!blurRetried) {
+              blurRetried = true;
+              return { state, event: 'blurReject', progress: 0 };
+            }
+            return { state, event: null, progress: 0 };
+          }
+          if (opts.dupGuard && lastCapturedSig && signatureDiff(sig, lastCapturedSig) < th.dupDiff) {
+            state = 'armed';
+            settleStart = 0;
+            blurRetried = false;
+            return { state, event: 'duplicateSkip', progress: 0 };
+          }
+          lastCapturedSig = sig || null;
+          capturedCount++;
+          state = 'cooldown';
+          cooldownUntil = now + opts.cooldownMs;
+          settleStart = 0;
+          blurRetried = false;
+          return { state, event: 'capture', progress: 1, index: capturedCount };
+        }
+        return { state, event: null, progress };
+      }
+      return { state, event: null, progress: 0 };
+    }
+
+    return {
+      getState: () => state,
+      getOptions: () => ({ ...opts }),
+      getThresholds: thresholds,
+      setOptions,
+      arm,
+      disarm,
+      resetCaptures,
+      registerManualCapture,
+      step
+    };
+  }
+
+  // Transient Web Audio feedback only — never keeps oscillator running!
+  function createAudioCues() {
+    let ctx = null;
+    let enabled = true;
+
+    function ensureContext() {
+      if (!enabled) return null;
+      const AudioCtor = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+      if (!AudioCtor) return null;
+      if (!ctx) ctx = new AudioCtor();
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      return ctx;
+    }
+
+    function tone(freq, startOffset, duration, gainPeak, type) {
+      const ac = ensureContext();
+      if (!ac) return;
+      const now = ac.currentTime + startOffset;
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    return {
+      setEnabled(flag) { enabled = Boolean(flag); },
+      isEnabled: () => enabled,
+      unlock() { ensureContext(); },
+      handIn() {
+        tone(250, 0, 0.055, 0.06, 'triangle');
+      },
+      capture(count) {
+        // Subtle rising step every shot (cycles every 12 shots) so blind users feel progress
+        const semitone = ((Math.max(1, count || 1) - 1) % 12);
+        const root = 523.25 * Math.pow(2, semitone / 12);
+        tone(root, 0, 0.075, 0.14, 'sine');
+        tone(root * 1.5, 0.065, 0.15, 0.12, 'sine');
+      },
+      blurReject() {
+        tone(220, 0, 0.09, 0.11, 'sawtooth');
+        tone(175, 0.11, 0.11, 0.11, 'sawtooth');
+      },
+      testSequence() {
+        this.handIn();
+        setTimeout(() => this.capture(1), 220);
+        setTimeout(() => this.blurReject(), 640);
+      }
+    };
+  }
+
+  return {
+    SENSITIVITY_PRESETS,
+    rgbaToLuma,
+    computeMotionEnergy,
+    computeLaplacianSharpness,
+    buildSignature,
+    signatureDiff,
+    createStateMachine,
+    createAudioCues
+  };
+})();
+
+if (typeof module !== 'undefined') module.exports = HandsfreeEngine;
+</script>
+<script>
+'use strict';
+
+// Overhead wooden desk + cutting mat simulator for camera-free testing and onboarding.
+// Renders crisp vector items + realistic sliding hand + optional motion blur so the
+// REAL pixel-difference MAD and Laplacian sharpness pipeline triggers every state!
+const DemoScene = (() => {
+  const BILL_SAMPLES = [
+    { code: 'DEMO-A0101', denom: '1,000', tag: 'SAMPLE', color: '#3b6485', accent: '#c9e0ee', batch: 'B-01' },
+    { code: 'DEMO-A0102', denom: '1,000', tag: 'SAMPLE', color: '#3b6485', accent: '#c9e0ee', batch: 'B-01' },
+    { code: 'DEMO-B0248', denom: '500',   tag: 'SAMPLE', color: '#7a523c', accent: '#ead3c5', batch: 'B-02' },
+    { code: 'DEMO-C0891', denom: '100',   tag: 'SAMPLE', color: '#8f3f42', accent: '#efd1d2', batch: 'B-03' },
+    { code: 'DEMO-A0103', denom: '1,000', tag: 'SAMPLE', color: '#3b6485', accent: '#c9e0ee', batch: 'B-01' },
+    { code: 'DEMO-B0249', denom: '500',   tag: 'SAMPLE', color: '#7a523c', accent: '#ead3c5', batch: 'B-02' }
+  ];
+
+  const RECEIPT_SAMPLES = [
+    { no: 'HF-2026-001', vendor: 'Taipei Station Supply', total: 'NT$ 1,280', date: '2026-12-25', items: ['A4 Copy Paper ×3', 'Ballpoint Pen ×12', 'Stamp Pad ×1'] },
+    { no: 'HF-2026-002', vendor: 'Harbor Express Co.',    total: 'NT$ 460',   date: '2026-12-25', items: ['Parcel Shipping ×2', 'Bubble Wrap ×1'] },
+    { no: 'HF-2026-003', vendor: 'Formosa Print Shop',    total: 'NT$ 2,950', date: '2026-12-25', items: ['Handover Forms ×500', 'Carbon Pad ×4'] },
+    { no: 'HF-2026-004', vendor: 'Metro Pantry',          total: 'NT$ 840',   date: '2026-12-25', items: ['Oolong Tea Box ×2', 'Paper Cups ×100'] }
+  ];
+
+  const PARCEL_SAMPLES = [
+    { id: 'BOX-01', dest: '3F · Room 302', code: '8904-1102-88', weight: '1.4 kg', stamp: 'CHECKED' },
+    { id: 'BOX-02', dest: '5F · Room 508', code: '8904-2241-19', weight: '0.8 kg', stamp: 'FRAGILE' },
+    { id: 'BOX-03', dest: '2F · Room 201', code: '8904-3910-54', weight: '3.2 kg', stamp: 'HOLD' },
+    { id: 'BOX-04', dest: '8F · Room 806', code: '8904-4821-70', weight: '0.5 kg', stamp: 'CHECKED' }
+  ];
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function createDemoController(canvas) {
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    // Tiny offscreen canvas for blazing-fast 60fps cross-browser defocus simulation
+    const blurCanvas = document.createElement('canvas');
+    blurCanvas.width = 28;
+    blurCanvas.height = 18;
+    const blurCtx = blurCanvas.getContext('2d');
+    let scene = 'bills';
+    let index = 0;
+    let swapAnim = null;  // { start, dur, fromIdx, toIdx }
+    let blurAnim = null;  // { start, dur }
+    let pointerHand = null; // { x, y, active }
+
+    function setScene(next) {
+      if (['bills', 'receipts', 'parcels'].includes(next)) {
+        scene = next;
+        index = 0;
+      }
+    }
+
+    function getList() {
+      if (scene === 'receipts') return RECEIPT_SAMPLES;
+      if (scene === 'parcels') return PARCEL_SAMPLES;
+      return BILL_SAMPLES;
+    }
+
+    function triggerFlip(now) {
+      const list = getList();
+      swapAnim = {
+        start: now,
+        dur: 620,
+        fromIdx: index,
+        toIdx: (index + 1) % list.length
+      };
+      index = swapAnim.toIdx;
+    }
+
+    function triggerBlur(now) {
+      // Steady out-of-focus hold (after brief initial jiggle) so motion settles
+      // and the real Laplacian sharpness detector reliably fires blurReject.
+      blurAnim = {
+        start: now,
+        dur: 2400
+      };
+    }
+
+    function setPointerHand(normX, normY, active) {
+      if (!active) {
+        pointerHand = null;
+      } else {
+        pointerHand = {
+          x: Math.max(0.05, Math.min(0.95, normX)),
+          y: Math.max(0.05, Math.min(0.95, normY)),
+          active: true
+        };
+      }
+    }
+
+    function drawBackground(w, h) {
+      // Warm wood desk outer frame
+      ctx.fillStyle = '#c8b498';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#bfa98c';
+      for (let i = 0; i < 16; i++) {
+        ctx.fillRect(0, i * (h / 16), w, 2);
+      }
+
+      // Sage cutting mat in center
+      const mx = w * 0.045;
+      const my = h * 0.06;
+      const mw = w - mx * 2;
+      const mh = h - my * 2;
+      ctx.fillStyle = '#2d443b';
+      roundRect(ctx, mx, my, mw, mh, 12);
+      ctx.fill();
+
+      // Subtle grid lines
+      ctx.strokeStyle = 'rgba(232, 238, 230, 0.16)';
+      ctx.lineWidth = 1;
+      const step = 40;
+      ctx.beginPath();
+      for (let x = mx + step; x < mx + mw; x += step) {
+        ctx.moveTo(x, my + 8);
+        ctx.lineTo(x, my + mh - 8);
+      }
+      for (let y = my + step; y < my + mh; y += step) {
+        ctx.moveTo(mx + 8, y);
+        ctx.lineTo(mx + mw - 8, y);
+      }
+      ctx.stroke();
+
+      // Corner guide L-brackets
+      ctx.strokeStyle = 'rgba(244, 242, 236, 0.48)';
+      ctx.lineWidth = 3;
+      const pad = 20;
+      const len = 28;
+      ctx.beginPath();
+      ctx.moveTo(mx + pad, my + pad + len); ctx.lineTo(mx + pad, my + pad); ctx.lineTo(mx + pad + len, my + pad);
+      ctx.moveTo(mx + mw - pad - len, my + pad); ctx.lineTo(mx + mw - pad, my + pad); ctx.lineTo(mx + mw - pad, my + pad + len);
+      ctx.moveTo(mx + pad, my + mh - pad - len); ctx.lineTo(mx + pad, my + mh - pad); ctx.lineTo(mx + pad + len, my + mh - pad);
+      ctx.moveTo(mx + mw - pad - len, my + mh - pad); ctx.lineTo(mx + mw - pad, my + mh - pad); ctx.lineTo(mx + mw - pad, my + mh - pad - len);
+      ctx.stroke();
+    }
+
+    function drawBill(w, h, item, offsetX, offsetY, angle) {
+      ctx.save();
+      ctx.translate(w / 2 + offsetX, h / 2 + offsetY);
+      ctx.rotate(angle);
+      const bw = w * 0.64;
+      const bh = h * 0.56;
+      ctx.fillStyle = 'rgba(12, 18, 15, 0.35)';
+      roundRect(ctx, -bw / 2 + 8, -bh / 2 + 12, bw, bh, 10);
+      ctx.fill();
+
+      ctx.fillStyle = '#f8f5eb';
+      roundRect(ctx, -bw / 2, -bh / 2, bw, bh, 10);
+      ctx.fill();
+
+      // Inner colored guilloche border
+      ctx.strokeStyle = item.color;
+      ctx.lineWidth = 6;
+      roundRect(ctx, -bw / 2 + 14, -bh / 2 + 14, bw - 28, bh - 28, 6);
+      ctx.stroke();
+
+      ctx.fillStyle = item.accent;
+      ctx.fillRect(-bw / 2 + 28, -bh / 2 + 28, bw * 0.32, bh - 56);
+
+      // Decorative rings
+      ctx.strokeStyle = item.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(-bw * 0.25, 0, bh * 0.2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(-bw * 0.25, 0, bh * 0.13, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Sharp crisp typography so Laplacian variance is high when still!
+      ctx.fillStyle = item.color;
+      ctx.font = 'bold ' + Math.round(h * 0.045) + 'px system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(item.tag + ' · ' + item.batch, -bw / 2 + bw * 0.41, -bh / 2 + 64);
+
+      ctx.fillStyle = '#1b221e';
+      ctx.font = 'bold ' + Math.round(h * 0.16) + 'px system-ui, sans-serif';
+      ctx.fillText(item.denom, -bw / 2 + bw * 0.41, 18);
+
+      ctx.fillStyle = '#363f39';
+      ctx.font = 'bold ' + Math.round(h * 0.055) + 'px monospace';
+      ctx.fillText(item.code, -bw / 2 + bw * 0.41, bh / 2 - 44);
+
+      // Micro grid bars on left side for crisp texture
+      ctx.fillStyle = item.color;
+      for (let i = 0; i < 6; i++) {
+        ctx.fillRect(-bw / 2 + 40, -bh / 2 + 42 + i * 16, 48 + (i % 2) * 28, 3);
+        ctx.fillRect(-bw / 2 + 40, bh / 2 - 122 + i * 14, 62 - (i % 3) * 14, 3);
+      }
+
+      // Red check stamp
+      ctx.save();
+      ctx.translate(bw * 0.31, -bh * 0.22);
+      ctx.rotate(-0.18);
+      ctx.strokeStyle = '#a3332d';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 30, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#a3332d';
+      ctx.font = 'bold 14px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('OK', 0, 5);
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    function drawReceipt(w, h, item, offsetX, offsetY, angle) {
+      ctx.save();
+      ctx.translate(w / 2 + offsetX, h / 2 + offsetY);
+      ctx.rotate(angle);
+      const rw = w * 0.44;
+      const rh = h * 0.74;
+      ctx.fillStyle = 'rgba(12, 18, 15, 0.34)';
+      roundRect(ctx, -rw / 2 + 8, -rh / 2 + 12, rw, rh, 6);
+      ctx.fill();
+
+      ctx.fillStyle = '#fcfbf5';
+      roundRect(ctx, -rw / 2, -rh / 2, rw, rh, 6);
+      ctx.fill();
+
+      ctx.fillStyle = '#1f2823';
+      ctx.font = 'bold ' + Math.round(h * 0.048) + 'px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(item.vendor, 0, -rh / 2 + 48);
+
+      ctx.font = 'bold ' + Math.round(h * 0.036) + 'px monospace';
+      ctx.fillStyle = '#2f5e4e';
+      ctx.fillText(item.no + ' · ' + item.date, 0, -rh / 2 + 80);
+
+      ctx.strokeStyle = '#9aa19b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-rw / 2 + 26, -rh / 2 + 98);
+      ctx.lineTo(rw / 2 - 26, -rh / 2 + 98);
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#252e29';
+      ctx.font = Math.round(h * 0.034) + 'px system-ui, sans-serif';
+      item.items.forEach((line, i) => {
+        ctx.fillText('• ' + line, -rw / 2 + 30, -rh / 2 + 140 + i * 42);
+      });
+
+      ctx.strokeStyle = '#1f2823';
+      ctx.beginPath();
+      ctx.moveTo(-rw / 2 + 26, rh / 2 - 110);
+      ctx.lineTo(rw / 2 - 26, rh / 2 - 110);
+      ctx.stroke();
+
+      ctx.font = 'bold ' + Math.round(h * 0.056) + 'px monospace';
+      ctx.fillText(item.total, -rw / 2 + 30, rh / 2 - 58);
+
+      // Handover stamp
+      ctx.save();
+      ctx.translate(rw / 2 - 72, rh / 2 - 64);
+      ctx.rotate(-0.14);
+      ctx.strokeStyle = '#9e2d2d';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(-42, -20, 84, 40);
+      ctx.fillStyle = '#9e2d2d';
+      ctx.font = 'bold 16px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('PAID', 0, 6);
+      ctx.restore();
+
+      // Barcode lines
+      ctx.fillStyle = '#1d221e';
+      for (let i = 0; i < 38; i++) {
+        const bw = (i % 3 === 0 ? 4 : 2);
+        ctx.fillRect(-rw / 2 + 34 + i * 9, rh / 2 - 30, bw, 18);
+      }
+
+      ctx.restore();
+    }
+
+    function drawParcel(w, h, item, offsetX, offsetY, angle) {
+      ctx.save();
+      ctx.translate(w / 2 + offsetX, h / 2 + offsetY);
+      ctx.rotate(angle);
+      const pw = w * 0.62;
+      const ph = h * 0.68;
+
+      ctx.fillStyle = 'rgba(12, 18, 15, 0.36)';
+      roundRect(ctx, -pw / 2 + 10, -ph / 2 + 14, pw, ph, 8);
+      ctx.fill();
+
+      // Kraft cardboard
+      ctx.fillStyle = '#c49d72';
+      roundRect(ctx, -pw / 2, -ph / 2, pw, ph, 8);
+      ctx.fill();
+
+      // Packing tape strip
+      ctx.fillStyle = '#d9bf97';
+      ctx.fillRect(-pw / 2, -16, pw, 32);
+
+      // White shipping label
+      const lw = pw * 0.68;
+      const lh = ph * 0.64;
+      ctx.fillStyle = '#fcfbf8';
+      roundRect(ctx, -lw / 2, -lh / 2, lw, lh, 6);
+      ctx.fill();
+      ctx.strokeStyle = '#232a25';
+      ctx.lineWidth = 2;
+      roundRect(ctx, -lw / 2, -lh / 2, lw, lh, 6);
+      ctx.stroke();
+
+      ctx.fillStyle = '#1f2621';
+      ctx.font = 'bold ' + Math.round(h * 0.088) + 'px system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(item.id, -lw / 2 + 24, -lh / 2 + 66);
+
+      ctx.font = 'bold ' + Math.round(h * 0.044) + 'px system-ui, sans-serif';
+      ctx.fillStyle = '#2f5e4e';
+      ctx.fillText(item.dest, -lw / 2 + 24, -lh / 2 + 112);
+
+      ctx.fillStyle = '#232a25';
+      ctx.font = 'bold ' + Math.round(h * 0.036) + 'px monospace';
+      ctx.fillText(item.code + '  ' + item.weight, -lw / 2 + 24, 18);
+
+      // Crisp barcode
+      for (let i = 0; i < 42; i++) {
+        const bw = (i * 7) % 3 === 0 ? 4 : 2;
+        ctx.fillRect(-lw / 2 + 24 + i * 8, lh / 2 - 74, bw, 46);
+      }
+
+      // Stamp
+      ctx.fillStyle = item.stamp === 'FRAGILE' ? '#9e2d2d' : '#2f5e4e';
+      ctx.font = 'bold 15px system-ui, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(item.stamp, lw / 2 - 22, -lh / 2 + 44);
+
+      ctx.restore();
+    }
+
+    function drawItem(w, h, item, ox, oy, ang) {
+      if (scene === 'receipts') drawReceipt(w, h, item, ox, oy, ang);
+      else if (scene === 'parcels') drawParcel(w, h, item, ox, oy, ang);
+      else drawBill(w, h, item, ox, oy, ang);
+    }
+
+    function drawHandSilhouette(cx, cy, w, h) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-0.18);
+      // Soft arm + hand silhouette sliding from lower edge
+      ctx.fillStyle = 'rgba(229, 188, 152, 0.94)';
+      ctx.strokeStyle = 'rgba(130, 88, 60, 0.65)';
+      ctx.lineWidth = 3;
+      // Forearm
+      roundRect(ctx, -46, 40, 92, h * 0.9, 36);
+      ctx.fill();
+      ctx.stroke();
+      // Palm
+      roundRect(ctx, -64, -42, 128, 124, 46);
+      ctx.fill();
+      ctx.stroke();
+      // Fingers
+      const fingers = [
+        [-58, -110, 26, 92],
+        [-26, -132, 26, 114],
+        [6,   -128, 26, 110],
+        [36,  -104, 24, 88],
+        [-84, -36,  32, 76]
+      ];
+      for (const [fx, fy, fw, fh] of fingers) {
+        roundRect(ctx, fx, fy, fw, fh, 13);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function render(now) {
+      const w = canvas.width;
+      const h = canvas.height;
+      const list = getList();
+
+      let blurActive = false;
+      let shakeX = 0;
+      let shakeY = 0;
+      if (blurAnim) {
+        const bp = (now - blurAnim.start) / blurAnim.dur;
+        if (bp >= 1) {
+          blurAnim = null;
+        } else {
+          blurActive = true;
+          // Brief initial jiggle then hold steady out-of-focus so settling completes while blurry
+          const decay = bp < 0.16 ? (1 - bp / 0.16) : 0;
+          shakeX = Math.sin(bp * Math.PI * 16) * 14 * decay;
+          shakeY = Math.cos(bp * Math.PI * 12) * 6 * decay;
+        }
+      }
+
+      ctx.save();
+      drawBackground(w, h);
+
+      if (swapAnim) {
+        const t = Math.min(1, (now - swapAnim.start) / swapAnim.dur);
+        const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        if (t < 0.45) {
+          const p = t / 0.45;
+          drawItem(w, h, list[swapAnim.fromIdx], p * w * 0.45, p * 40, p * 0.14);
+        } else {
+          const p = (t - 0.45) / 0.55;
+          const slide = (1 - p) * -w * 0.35;
+          drawItem(w, h, list[swapAnim.toIdx], slide + shakeX, shakeY, (1 - p) * -0.1);
+        }
+        // Hand enters smoothly, sweeps item, withdraws by t = 1
+        const handArc = Math.sin(eased * Math.PI);
+        const hx = w * (0.28 + eased * 0.44);
+        const hy = h * (1.15 - handArc * 0.65);
+        drawHandSilhouette(hx, hy, w, h);
+        if (t >= 1) swapAnim = null;
+      } else {
+        drawItem(w, h, list[index], shakeX, shakeY, (index % 2 === 0 ? -0.015 : 0.015));
+      }
+
+      if (pointerHand && pointerHand.active) {
+        drawHandSilhouette(pointerHand.x * w, pointerHand.y * h, w, h);
+      }
+
+      if (blurActive) {
+        // Fast 60fps cross-engine defocus: downsample to 56x35 and smoothly upscale back
+        blurCtx.imageSmoothingEnabled = true;
+        blurCtx.clearRect(0, 0, blurCanvas.width, blurCanvas.height);
+        blurCtx.drawImage(canvas, 0, 0, blurCanvas.width, blurCanvas.height);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(blurCanvas, 0, 0, w, h);
+      }
+
+      ctx.restore();
+    }
+
+    return {
+      setScene,
+      getScene: () => scene,
+      triggerFlip,
+      triggerBlur,
+      setPointerHand,
+      render,
+      isAnimating: () => Boolean(swapAnim || blurAnim)
+    };
+  }
+
+  return { createDemoController };
+})();
+
+if (typeof module !== 'undefined') module.exports = DemoScene;
+</script>
+<script>
+'use strict';
+
+// Renders a crisp timestamped contact-sheet long image PNG and packages ZIP archives.
+const HandoverExport = (() => {
+  function pad2(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function formatTime(date) {
+    return pad2(date.getHours()) + ':' + pad2(date.getMinutes()) + ':' + pad2(date.getSeconds());
+  }
+
+  function formatStamp(date) {
+    return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate()) +
+      ' ' + formatTime(date);
+  }
+
+  function fileStamp(date) {
+    return date.getFullYear() + pad2(date.getMonth() + 1) + pad2(date.getDate()) +
+      '-' + pad2(date.getHours()) + pad2(date.getMinutes()) + pad2(date.getSeconds());
+  }
+
+  function loadImage(dataUrl) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('Image decode failed'));
+      img.setAttribute('src', dataUrl);
+    });
+  }
+
+  async function renderContactSheetCanvas({ captures, title, footerText, sharpLabel }) {
+    const cols = captures.length === 1 ? 1 : 2;
+    const rows = Math.ceil(captures.length / cols);
+    const width = 1200;
+    const pad = 36;
+    const gap = 22;
+    const headerH = 124;
+    const footerH = 68;
+    const cardW = Math.floor((width - pad * 2 - gap * (cols - 1)) / cols);
+    const thumbH = Math.round(cardW * 0.625);
+    const metaH = 74;
+    const cardH = thumbH + metaH;
+    const height = headerH + rows * cardH + (rows - 1) * gap + footerH + pad;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+
+    // Warm paper background
+    ctx.fillStyle = '#f4f2ec';
+    ctx.fillRect(0, 0, width, height);
+
+    // Header band
+    ctx.fillStyle = '#232a25';
+    ctx.fillRect(0, 0, width, headerH);
+
+    ctx.fillStyle = '#fdfcf8';
+    ctx.font = 'bold 34px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(title, pad, 56);
+
+    const first = captures[0].date;
+    const last = captures[captures.length - 1].date;
+    const rangeStr = formatStamp(first) + (captures.length > 1 ? '  →  ' + formatTime(last) : '');
+    ctx.fillStyle = '#cfd6d0';
+    ctx.font = '20px system-ui, -apple-system, sans-serif';
+    ctx.fillText(rangeStr, pad, 94);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 30px system-ui, -apple-system, sans-serif';
+    ctx.fillText(captures.length + ' PCS', width - pad, 62);
+    ctx.fillStyle = '#9ac6b2';
+    ctx.font = '18px system-ui, -apple-system, sans-serif';
+    const verTag = typeof RELEASE !== 'undefined' ? RELEASE : 'v001';
+    ctx.fillText('100% LOCAL · ' + verTag, width - pad, 94);
+
+    // Load images and draw cells
+    const imgs = await Promise.all(captures.map(c => loadImage(c.dataUrl)));
+    ctx.textAlign = 'left';
+
+    for (let i = 0; i < captures.length; i++) {
+      const cap = captures[i];
+      const img = imgs[i];
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const x = pad + col * (cardW + gap);
+      const y = headerH + pad / 2 + row * (cardH + gap);
+
+      // Card surface
+      ctx.fillStyle = '#fdfcf8';
+      ctx.fillRect(x, y, cardW, cardH);
+      ctx.strokeStyle = '#d4d1c5';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, cardW, cardH);
+
+      // Draw image preserving aspect ratio inside thumb frame
+      ctx.fillStyle = '#1f2521';
+      ctx.fillRect(x + 1, y + 1, cardW - 2, thumbH - 2);
+      const ratio = img.width / img.height;
+      const boxRatio = cardW / thumbH;
+      let dw = cardW;
+      let dh = thumbH;
+      let dx = x;
+      let dy = y;
+      if (ratio > boxRatio) {
+        dh = cardW / ratio;
+        dy = y + (thumbH - dh) / 2;
+      } else {
+        dw = thumbH * ratio;
+        dx = x + (cardW - dw) / 2;
+      }
+      ctx.drawImage(img, dx, dy, dw, dh);
+
+      // Number pill
+      const numLabel = '#' + pad2(cap.num);
+      ctx.fillStyle = 'rgba(25, 31, 27, 0.88)';
+      ctx.fillRect(x + 12, y + 12, 74, 34);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 20px monospace';
+      ctx.fillText(numLabel, x + 24, y + 36);
+
+      // Meta row
+      ctx.fillStyle = '#232a25';
+      ctx.font = 'bold 20px monospace';
+      ctx.fillText(formatStamp(cap.date), x + 14, y + thumbH + 30);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#2f5e4e';
+      ctx.font = 'bold 18px system-ui, sans-serif';
+      ctx.fillText(sharpLabel + ' ' + Math.round(cap.sharpness), x + cardW - 14, y + thumbH + 30);
+      ctx.textAlign = 'left';
+
+      const noteLine = cap.note ? cap.note : (cap.source === 'camera' ? 'camera' : 'demo');
+      ctx.fillStyle = '#565f59';
+      ctx.font = '18px system-ui, sans-serif';
+      const clipped = noteLine.length > 34 ? noteLine.slice(0, 33) + '…' : noteLine;
+      ctx.fillText(clipped, x + 14, y + thumbH + 58);
+    }
+
+    // Footer
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#565f59';
+    ctx.font = '18px system-ui, sans-serif';
+    ctx.fillText(footerText, width / 2, height - 28);
+    return canvas;
+  }
+
+  function triggerBlobDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', filename);
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  async function canvasToBlob(canvas, type, quality) {
+    return new Promise((resolve, reject) => {
+      canvas.toBlob(blob => {
+        if (blob) resolve(blob);
+        else reject(new Error('Canvas export failed'));
+      }, type, quality);
+    });
+  }
+
+  async function exportContactSheetPng(opts) {
+    const canvas = await renderContactSheetCanvas(opts);
+    const blob = await canvasToBlob(canvas, 'image/png', 1);
+    const filename = 'handsfree-log-sheet-' + fileStamp(new Date()) + '.png';
+    return { blob, filename };
+  }
+
+  async function exportZipArchive(opts) {
+    const { captures, title, footerText, sharpLabel } = opts;
+    const entries = [];
+    const csvRows = [];
+
+    for (const cap of captures) {
+      const name = String(cap.num).padStart(3, '0') + '_' +
+        pad2(cap.date.getHours()) + pad2(cap.date.getMinutes()) + pad2(cap.date.getSeconds()) + '.jpg';
+      entries.push({
+        name,
+        data: ZipKit.dataUrlToBytes(cap.dataUrl),
+        date: cap.date
+      });
+      csvRows.push([
+        cap.num,
+        formatStamp(cap.date),
+        cap.date.toISOString(),
+        cap.sharpness,
+        cap.source,
+        cap.note || '',
+        name
+      ]);
+    }
+
+    const sheetCanvas = await renderContactSheetCanvas({ captures, title, footerText, sharpLabel });
+    const sheetBlob = await canvasToBlob(sheetCanvas, 'image/png', 1);
+    const sheetBytes = new Uint8Array(await sheetBlob.arrayBuffer());
+    entries.push({ name: 'contact-sheet.png', data: sheetBytes, date: new Date() });
+
+    const csvBytes = ZipKit.buildCsvBytes(
+      ['No', 'Timestamp', 'ISO', 'Sharpness', 'Source', 'Note', 'Filename'],
+      csvRows
+    );
+    entries.push({ name: 'manifest.csv', data: csvBytes, date: new Date() });
+
+    const zipBytes = ZipKit.buildZipBytes(entries);
+    const blob = new Blob([zipBytes], { type: 'application/zip' });
+    const filename = 'handsfree-log-' + fileStamp(new Date()) + '.zip';
+    return { blob, filename };
+  }
+
+  return {
+    formatTime,
+    formatStamp,
+    exportContactSheetPng,
+    exportZipArchive,
+    triggerBlobDownload
+  };
+})();
+
+if (typeof module !== 'undefined') module.exports = HandoverExport;
+</script>
+<script>
+'use strict';
+
+(() => {
+  const el = id => document.getElementById(id);
+  const LANG_KEY = 'handsfree-log.language';
+  const PREFS_KEY = 'handsfree-log.prefs';
+  const SAMPLE_W = 160;
+  const SAMPLE_H = 120;
+
+  const DEFAULT_PREFS = {
+    schemaVersion: 1,
+    settleMs: 400,
+    sensitivity: 'std',
+    sharpFloor: 14,
+    soundOn: true,
+    dupGuard: true,
+    demoScene: 'bills',
+    sessionTitle: ''
+  };
+
+  function safeGet(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+  }
+  function safeSet(key, val) {
+    try { localStorage.setItem(key, val); } catch {}
+  }
+  function safeRemove(key) {
+    try { localStorage.removeItem(key); } catch {}
+  }
+
+  function loadPrefs() {
+    const raw = safeGet(PREFS_KEY);
+    if (!raw) return { ...DEFAULT_PREFS };
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_PREFS };
+      const settleMs = [300, 400, 600, 900].includes(Number(parsed.settleMs)) ? Number(parsed.settleMs) : 400;
+      const sensitivity = ['low', 'std', 'high'].includes(parsed.sensitivity) ? parsed.sensitivity : 'std';
+      const sharpFloor = Math.max(4, Math.min(80, Number(parsed.sharpFloor) || 14));
+      const demoScene = ['bills', 'receipts', 'parcels'].includes(parsed.demoScene) ? parsed.demoScene : 'bills';
+      return {
+        schemaVersion: 1,
+        settleMs,
+        sensitivity,
+        sharpFloor,
+        soundOn: parsed.soundOn !== false,
+        dupGuard: parsed.dupGuard !== false,
+        demoScene,
+        sessionTitle: typeof parsed.sessionTitle === 'string' ? parsed.sessionTitle.slice(0, 48) : ''
+      };
+    } catch {
+      return { ...DEFAULT_PREFS };
+    }
+  }
+
+  let prefs = loadPrefs();
+  function savePrefs() {
+    safeSet(PREFS_KEY, JSON.stringify({ ...prefs, schemaVersion: 1 }));
+  }
+
+  // Global error escape hatch (prevents silent white screens)
+  function showErrorBanner(err) {
+    const banner = el('errorBanner');
+    if (banner) banner.hidden = false;
+    console.error('HandsfreeLog error:', err);
+  }
+  window.addEventListener('error', e => showErrorBanner(e.error || e.message));
+  window.addEventListener('unhandledrejection', e => showErrorBanner(e.reason));
+
+  // Language setup (languages.md priority order)
+  const languageSelect = el('language');
+  let langChoice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+  if (!langChoice) langChoice = matchLanguage(safeGet(LANG_KEY));
+
+  languageSelect.add(new Option('', 'auto'));
+  for (const [code, pack] of Object.entries(messages)) {
+    languageSelect.add(new Option(pack.name, code));
+  }
+
+  function currentLang() {
+    return langChoice || detectLanguage(navigator.languages, navigator.language);
+  }
+
+  function tr(key, vars) {
+    const lang = currentLang();
+    let text = (messages[lang] && messages[lang][key]) ?? messages.en[key] ?? key;
+    if (vars) {
+      for (const [k, v] of Object.entries(vars)) {
+        text = text.replaceAll('{' + k + '}', String(v));
+      }
+    }
+    return text;
+  }
+
+  // Safe DOM formatter supporting **bold** highlights without innerHTML
+  function setRichText(node, text) {
+    node.replaceChildren();
+    const parts = String(text).split(/(\*\*[^*]+\*\*)/g);
+    for (const part of parts) {
+      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+        const strong = document.createElement('strong');
+        strong.textContent = part.slice(2, -2);
+        node.appendChild(strong);
+      } else if (part) {
+        node.appendChild(document.createTextNode(part));
+      }
+    }
+  }
+
+  // Core runtime state
+  const stageCanvas = el('stageCanvas');
+  const stageCtx = stageCanvas.getContext('2d', { willReadFrequently: true });
+  const cameraVideo = el('cameraVideo');
+  const emptyStateEl = el('emptyState');
+  const sampleCanvas = document.createElement('canvas');
+  sampleCanvas.width = SAMPLE_W;
+  sampleCanvas.height = SAMPLE_H;
+  const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+
+  const demo = DemoScene.createDemoController(stageCanvas);
+  demo.setScene(prefs.demoScene);
+
+  const engine = HandsfreeEngine.createStateMachine({
+    settleMs: prefs.settleMs,
+    sensitivity: prefs.sensitivity,
+    sharpFloor: prefs.sharpFloor,
+    dupGuard: prefs.dupGuard
+  });
+  const audio = HandsfreeEngine.createAudioCues();
+  audio.setEnabled(prefs.soundOn);
+
+  let mode = 'demo'; // 'demo' | 'camera'
+  let cameraStream = null;
+  let running = false;
+  let prevLuma = null;
+  let currLuma = null;
+  let latestSharpness = 0;
+  let latestMotion = 0;
+  let latestSig = null;
+  let captures = [];
+  let nextNum = 1;
+  let sessionStartedAt = 0;
+  let undoBuffer = null; // { type: 'clear'|'delete', items, index }
+  let clearArmedUntil = 0;
+  let pillOverride = null; // { key, cls, until }
+  let blurAlertUntil = 0;
+  let toastTimer = null;
+  let previewIdx = -1;
+  let wakeLock = null;
+  let lastElapsedText = '';
+
+  window.isAppIdle = () => !running && captures.length === 0;
+
+  // Wake Lock (never uses silent audio!)
+  async function requestWakeLock() {
+    if (!running || !('wakeLock' in navigator)) return;
+    try {
+      if (!wakeLock) {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      }
+    } catch {}
+  }
+
+  function releaseWakeLock() {
+    if (wakeLock) {
+      wakeLock.release().catch(() => {});
+      wakeLock = null;
+    }
+  }
+
+  function toast(msg, durationMs) {
+    const node = el('toast');
+    node.textContent = msg;
+    node.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { node.hidden = true; }, durationMs || 1900);
+  }
+
+  function updateCountUi() {
+    const n = captures.length;
+    el('captureBadge').textContent = '#' + String(n).padStart(2, '0');
+    el('countLabel').textContent = n === 0 ? tr('itemsZero') : n === 1 ? tr('itemsOne') : tr('itemsMany', { n });
+    const empty = n === 0;
+    el('exportSheet').disabled = empty;
+    el('exportZip').disabled = empty;
+    el('shareSheet').disabled = empty;
+    el('clearBtn').disabled = empty;
+    el('undoBtn').hidden = !undoBuffer;
+  }
+
+  function updateCameraHint(key) {
+    const hint = el('cameraHint');
+    if (!key) {
+      hint.hidden = true;
+      hint.textContent = '';
+    } else {
+      hint.textContent = tr(key);
+      hint.hidden = false;
+    }
+  }
+
+  function updateModeUi() {
+    const isCam = mode === 'camera';
+    el('sourceBadge').textContent = tr(isCam ? 'modeCamera' : 'modeDemo');
+    el('sourceToggle').textContent = tr(isCam ? 'useDemo' : 'useCamera');
+    el('demoBar').hidden = isCam;
+    for (const btn of document.querySelectorAll('.scene-chip')) {
+      btn.classList.toggle('active', btn.dataset.scene === prefs.demoScene);
+    }
+  }
+
+  function updateRunUi() {
+    const btn = el('toggleRun');
+    btn.classList.toggle('running', running);
+    btn.setAttribute('aria-pressed', String(running));
+    el('toggleRunLabel').textContent = tr(running ? 'stopAuto' : 'startAuto');
+  }
+
+  function updateSoundUi() {
+    const btn = el('soundToggle');
+    btn.setAttribute('aria-pressed', String(prefs.soundOn));
+    btn.textContent = tr(prefs.soundOn ? 'soundOn' : 'soundOff');
+  }
+
+  function updateThresholdMarks() {
+    const th = engine.getThresholds();
+    el('motionMark').style.left = Math.min(96, Math.max(4, th.enter * 2.5)) + '%';
+    el('sharpMark').style.left = Math.min(96, Math.max(4, (prefs.sharpFloor / 120) * 100)) + '%';
+    el('settleVal').textContent = (prefs.settleMs / 1000).toFixed(1) + 's';
+  }
+
+  function syncPrefsForm() {
+    el('prefSettle').value = String(prefs.settleMs);
+    el('prefSens').value = prefs.sensitivity;
+    el('prefSharp').value = String(prefs.sharpFloor);
+    el('prefSharpOut').textContent = String(prefs.sharpFloor);
+    el('prefDupGuard').checked = prefs.dupGuard;
+    el('sessionTitle').value = prefs.sessionTitle;
+    updateThresholdMarks();
+  }
+
+  function translate() {
+    const code = currentLang();
+    document.documentElement.lang = code;
+    document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+    document.title = tr('appTitle');
+    languageSelect.options[0].textContent = tr('auto');
+    languageSelect.value = langChoice || 'auto';
+    for (const id of ['language', 'help', 'close', 'previewClose']) {
+      const node = el(id);
+      if (node) node.setAttribute('aria-label', id === 'previewClose' ? tr('close') : tr(id));
+    }
+    for (const node of document.querySelectorAll('[data-text]')) {
+      const key = node.dataset.text;
+      if (key.startsWith('guideStep') || key === 'guideAudioNote') {
+        setRichText(node, tr(key));
+      } else {
+        node.textContent = tr(key);
+      }
+    }
+    el('sessionTitle').placeholder = tr('sessionPlaceholder');
+    el('previewNote').placeholder = tr('notePlaceholder');
+    el('version').textContent = RELEASE;
+    // Preserve dynamic button labels
+    updateModeUi();
+    updateRunUi();
+    updateSoundUi();
+    updateCountUi();
+    renderGallery();
+  }
+
+  languageSelect.onchange = () => {
+    langChoice = matchLanguage(languageSelect.value);
+    if (langChoice) safeSet(LANG_KEY, langChoice);
+    else safeRemove(LANG_KEY);
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    translate();
+  };
+  window.addEventListener('languagechange', () => { if (!langChoice) translate(); });
+
+  function renderGallery() {
+    const list = el('captureList');
+    list.replaceChildren();
+    if (captures.length === 0) {
+      emptyStateEl.hidden = false;
+      list.appendChild(emptyStateEl);
+      return;
+    }
+    emptyStateEl.hidden = true;
+    // Newest first for quick visual confirmation while working
+    for (let i = captures.length - 1; i >= 0; i--) {
+      const cap = captures[i];
+      const card = document.createElement('article');
+      card.className = 'shot-card';
+      card.setAttribute('role', 'listitem');
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'shot-thumb-btn';
+      btn.setAttribute('aria-label', '#' + String(cap.num).padStart(2, '0') + ' ' + HandoverExport.formatTime(cap.date));
+      const img = document.createElement('img');
+      img.setAttribute('src', cap.dataUrl);
+      img.alt = '#' + String(cap.num).padStart(2, '0');
+      const badge = document.createElement('span');
+      badge.className = 'shot-num';
+      badge.textContent = '#' + String(cap.num).padStart(2, '0');
+      btn.append(img, badge);
+      btn.onclick = () => openPreview(i);
+
+      const meta = document.createElement('div');
+      meta.className = 'shot-meta';
+      const top = document.createElement('div');
+      top.className = 'shot-meta-top';
+      const tm = document.createElement('span');
+      tm.textContent = HandoverExport.formatTime(cap.date);
+      const sp = document.createElement('span');
+      sp.className = 'shot-sharp';
+      sp.textContent = String(Math.round(cap.sharpness));
+      top.append(tm, sp);
+      meta.appendChild(top);
+      if (cap.note) {
+        const nt = document.createElement('div');
+        nt.className = 'shot-note';
+        nt.textContent = cap.note;
+        meta.appendChild(nt);
+      }
+
+      card.append(btn, meta);
+      list.appendChild(card);
+    }
+  }
+
+  function flashShutter() {
+    const f = el('shutterFlash');
+    f.classList.add('flash');
+    requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('flash')));
+  }
+
+  function captureFrame(isManual) {
+    const dataUrl = stageCanvas.toDataURL('image/jpeg', 0.88);
+    const now = new Date();
+    if (captures.length === 0) sessionStartedAt = now.getTime();
+    const item = {
+      id: now.getTime() + '-' + nextNum,
+      num: nextNum++,
+      date: now,
+      sharpness: latestSharpness,
+      source: mode,
+      note: '',
+      dataUrl
+    };
+    captures.push(item);
+    undoBuffer = null;
+    if (isManual) engine.registerManualCapture(latestSig);
+    flashShutter();
+    audio.capture(item.num);
+    pillOverride = { key: 'stateCaptured', cls: 'state-capture', until: performance.now() + 900 };
+    updateCountUi();
+    renderGallery();
+    toast(tr('toastCaptured', { n: String(item.num).padStart(2, '0') }), 1400);
+  }
+
+  function setStatePill(key, cls) {
+    const pill = el('statePill');
+    const lbl = el('stateLabel');
+    if (pill.dataset.cls !== cls) {
+      pill.className = 'state-pill ' + cls;
+      pill.dataset.cls = cls;
+    }
+    const text = tr(key);
+    if (lbl.textContent !== text) lbl.textContent = text;
+  }
+
+  // Main real-time render & computer-vision loop
+  function tick(now) {
+    if (mode === 'camera' && cameraStream && cameraVideo.readyState >= 2) {
+      const vw = cameraVideo.videoWidth;
+      const vh = cameraVideo.videoHeight;
+      if (vw && vh) {
+        const cw = stageCanvas.width;
+        const ch = stageCanvas.height;
+        const vr = vw / vh;
+        const cr = cw / ch;
+        let sx = 0, sy = 0, sw = vw, sh = vh;
+        if (vr > cr) {
+          sw = vh * cr;
+          sx = (vw - sw) / 2;
+        } else {
+          sh = vw / cr;
+          sy = (vh - sh) / 2;
+        }
+        stageCtx.drawImage(cameraVideo, sx, sy, sw, sh, 0, 0, cw, ch);
+      }
+    } else {
+      demo.render(now);
+    }
+
+    // Downsample to 160x120 grayscale luma for fast MAD + Laplacian sharpness
+    sampleCtx.drawImage(stageCanvas, 0, 0, SAMPLE_W, SAMPLE_H);
+    const rgba = sampleCtx.getImageData(0, 0, SAMPLE_W, SAMPLE_H).data;
+    currLuma = HandsfreeEngine.rgbaToLuma(rgba, SAMPLE_W, SAMPLE_H, currLuma);
+    latestMotion = HandsfreeEngine.computeMotionEnergy(currLuma, prevLuma, SAMPLE_W, SAMPLE_H);
+    latestSharpness = HandsfreeEngine.computeLaplacianSharpness(currLuma, SAMPLE_W, SAMPLE_H);
+    latestSig = HandsfreeEngine.buildSignature(currLuma, SAMPLE_W, SAMPLE_H);
+
+    // Swap ping-pong buffers without GC churn
+    if (!prevLuma) prevLuma = new Float32Array(currLuma);
+    else prevLuma.set(currLuma);
+
+    // Run deterministic state machine
+    const res = engine.step({ now, motion: latestMotion, sharpness: latestSharpness, sig: latestSig });
+    if (res.event === 'handIn') {
+      audio.handIn();
+    } else if (res.event === 'capture') {
+      captureFrame(false);
+    } else if (res.event === 'blurReject') {
+      audio.blurReject();
+      blurAlertUntil = now + 1800;
+      pillOverride = { key: 'stateBlur', cls: 'state-blur', until: now + 1300 };
+    } else if (res.event === 'duplicateSkip') {
+      pillOverride = { key: 'stateDuplicate', cls: 'state-idle', until: now + 1100 };
+    }
+
+    // Telemetry HUD updates
+    el('motionVal').textContent = latestMotion.toFixed(1);
+    el('motionBar').style.width = Math.min(100, latestMotion * 2.5) + '%';
+    el('sharpVal').textContent = String(Math.round(latestSharpness));
+    const sharpPct = Math.min(100, (latestSharpness / 120) * 100);
+    el('sharpBar').style.width = sharpPct + '%';
+    el('sharpBar').classList.toggle('low', latestSharpness < prefs.sharpFloor);
+    el('settleBar').style.width = Math.round(res.progress * 100) + '%';
+    el('blurAlert').hidden = now >= blurAlertUntil;
+
+    if (pillOverride && now < pillOverride.until) {
+      setStatePill(pillOverride.key, pillOverride.cls);
+    } else {
+      pillOverride = null;
+      const map = {
+        idle: ['stateIdle', 'state-idle'],
+        armed: ['stateArmed', 'state-armed'],
+        hand: ['stateHand', 'state-hand'],
+        settling: ['stateSettling', 'state-settle'],
+        cooldown: ['stateCaptured', 'state-capture']
+      };
+      const pair = map[res.state] || map.idle;
+      setStatePill(pair[0], pair[1]);
+    }
+
+    // Session elapsed timer
+    if (captures.length > 0 && sessionStartedAt) {
+      const secs = Math.floor((Date.now() - sessionStartedAt) / 1000);
+      const text = String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(secs % 60).padStart(2, '0');
+      if (text !== lastElapsedText) {
+        el('elapsedLabel').textContent = text;
+        lastElapsedText = text;
+      }
+    } else if (lastElapsedText !== '00:00') {
+      el('elapsedLabel').textContent = '00:00';
+      lastElapsedText = '00:00';
+    }
+
+    requestAnimationFrame(tick);
+  }
+
+  // Camera lifecycle
+  function stopCamera() {
+    if (cameraStream) {
+      for (const track of cameraStream.getTracks()) track.stop();
+      cameraStream = null;
+    }
+    cameraVideo.srcObject = null;
+    cameraVideo.hidden = true;
+    mode = 'demo';
+    prevLuma = null;
+    updateModeUi();
+  }
+
+  async function startCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      updateCameraHint('cameraHintHttps');
+      return;
+    }
+    updateCameraHint('cameraOpening');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false
+      });
+      cameraStream = stream;
+      cameraVideo.srcObject = stream;
+      await cameraVideo.play().catch(() => {});
+      mode = 'camera';
+      prevLuma = null;
+      updateCameraHint('');
+      updateModeUi();
+    } catch {
+      updateCameraHint('cameraHintDenied');
+      mode = 'demo';
+      updateModeUi();
+    }
+  }
+
+  // Controls
+  el('toggleRun').onclick = () => {
+    audio.unlock();
+    running = !running;
+    if (running) {
+      engine.arm(performance.now());
+      requestWakeLock();
+    } else {
+      engine.disarm();
+      releaseWakeLock();
+    }
+    updateRunUi();
+  };
+
+  el('manualSnap').onclick = () => {
+    audio.unlock();
+    captureFrame(true);
+  };
+
+  el('sourceToggle').onclick = () => {
+    if (mode === 'camera') {
+      stopCamera();
+      updateCameraHint('');
+    } else {
+      startCamera();
+    }
+  };
+
+  el('soundToggle').onclick = () => {
+    prefs.soundOn = !prefs.soundOn;
+    audio.setEnabled(prefs.soundOn);
+    if (prefs.soundOn) audio.handIn();
+    savePrefs();
+    updateSoundUi();
+  };
+
+  el('demoFlip').onclick = () => {
+    audio.unlock();
+    if (!running) {
+      // Auto-arm on first demo flip so users immediately feel the magic
+      running = true;
+      engine.arm(performance.now());
+      updateRunUi();
+      requestWakeLock();
+    }
+    demo.triggerFlip(performance.now());
+  };
+
+  el('demoBlur').onclick = () => {
+    audio.unlock();
+    if (!running) {
+      running = true;
+      engine.arm(performance.now());
+      updateRunUi();
+      requestWakeLock();
+    }
+    demo.triggerBlur(performance.now());
+    // Also nudge motion slightly via flip animation start if static, so hand->settling->blur fires cleanly
+    setTimeout(() => demo.triggerFlip(performance.now()), 80);
+  };
+
+  for (const btn of document.querySelectorAll('.scene-chip')) {
+    btn.onclick = () => {
+      prefs.demoScene = btn.dataset.scene;
+      demo.setScene(prefs.demoScene);
+      savePrefs();
+      updateModeUi();
+    };
+  }
+
+  // Interactive virtual hand dragging directly on the Demo Desk canvas
+  let draggingHand = false;
+  function updatePointer(ev) {
+    if (mode !== 'demo') return;
+    const rect = stageCanvas.getBoundingClientRect();
+    const nx = (ev.clientX - rect.left) / rect.width;
+    const ny = (ev.clientY - rect.top) / rect.height;
+    demo.setPointerHand(nx, ny, true);
+  }
+  stageCanvas.addEventListener('pointerdown', ev => {
+    if (mode !== 'demo') return;
+    audio.unlock();
+    draggingHand = true;
+    stageCanvas.setPointerCapture?.(ev.pointerId);
+    updatePointer(ev);
+  });
+  stageCanvas.addEventListener('pointermove', ev => {
+    if (!draggingHand || mode !== 'demo') return;
+    updatePointer(ev);
+  });
+  function releasePointer() {
+    if (!draggingHand) return;
+    draggingHand = false;
+    demo.setPointerHand(0, 0, false);
+  }
+  stageCanvas.addEventListener('pointerup', releasePointer);
+  stageCanvas.addEventListener('pointercancel', releasePointer);
+
+  // Clear (two-tap confirm + Undo) & Undo
+  el('clearBtn').onclick = () => {
+    if (captures.length === 0) return;
+    const now = performance.now();
+    if (now > clearArmedUntil) {
+      clearArmedUntil = now + 3500;
+      toast(tr('confirmClearAgain', { n: captures.length }), 2800);
+      return;
+    }
+    clearArmedUntil = 0;
+    undoBuffer = { type: 'clear', items: captures.slice(), prevNextNum: nextNum, prevStart: sessionStartedAt };
+    const n = captures.length;
+    captures = [];
+    nextNum = 1;
+    sessionStartedAt = 0;
+    engine.resetCaptures();
+    updateCountUi();
+    renderGallery();
+    toast(tr('toastCleared', { n }), 2600);
+  };
+
+  el('undoBtn').onclick = () => {
+    if (!undoBuffer) return;
+    if (undoBuffer.type === 'clear') {
+      captures = undoBuffer.items;
+      nextNum = undoBuffer.prevNextNum;
+      sessionStartedAt = undoBuffer.prevStart;
+    } else if (undoBuffer.type === 'delete') {
+      captures.splice(undoBuffer.index, 0, undoBuffer.item);
+    }
+    undoBuffer = null;
+    updateCountUi();
+    renderGallery();
+    toast(tr('toastUndone'), 1500);
+  };
+
+  el('sessionTitle').oninput = () => {
+    prefs.sessionTitle = el('sessionTitle').value.slice(0, 48);
+    savePrefs();
+  };
+
+  // Export handlers
+  function getExportMeta() {
+    return {
+      captures,
+      title: prefs.sessionTitle.trim() || tr('sheetTitleDefault'),
+      footerText: tr('sheetFooter'),
+      sharpLabel: tr('sharpShort')
+    };
+  }
+
+  // Detect native file sharing capability
+  try {
+    if (navigator.canShare && typeof File === 'function') {
+      const testFile = new File([new Uint8Array([1])], 't.png', { type: 'image/png' });
+      if (navigator.canShare({ files: [testFile] })) {
+        el('shareSheet').hidden = false;
+        document.querySelector('.export-bar').classList.add('has-share');
+      }
+    }
+  } catch {}
+
+  el('exportSheet').onclick = async () => {
+    if (captures.length === 0) return;
+    const btn = el('exportSheet');
+    btn.disabled = true;
+    try {
+      const { blob, filename } = await HandoverExport.exportContactSheetPng(getExportMeta());
+      HandoverExport.triggerBlobDownload(blob, filename);
+      toast(tr('toastExportedSheet'));
+    } catch (err) {
+      showErrorBanner(err);
+    } finally {
+      updateCountUi();
+    }
+  };
+
+  el('exportZip').onclick = async () => {
+    if (captures.length === 0) return;
+    const btn = el('exportZip');
+    btn.disabled = true;
+    try {
+      const { blob, filename } = await HandoverExport.exportZipArchive(getExportMeta());
+      HandoverExport.triggerBlobDownload(blob, filename);
+      toast(tr('toastExportedZip', { n: captures.length }));
+    } catch (err) {
+      showErrorBanner(err);
+    } finally {
+      updateCountUi();
+    }
+  };
+
+  el('shareSheet').onclick = async () => {
+    if (captures.length === 0) return;
+    try {
+      const { blob, filename } = await HandoverExport.exportContactSheetPng(getExportMeta());
+      const file = new File([blob], filename, { type: 'image/png' });
+      if (navigator.share && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ title: getExportMeta().title, files: [file] });
+      } else {
+        HandoverExport.triggerBlobDownload(blob, filename);
+        toast(tr('toastExportedSheet'));
+      }
+    } catch (err) {
+      if (err?.name !== 'AbortError') toast(tr('toastShareFailed'));
+    }
+  };
+
+  // Lightbox preview dialog
+  const previewDialog = el('previewDialog');
+  function openPreview(index) {
+    if (index < 0 || index >= captures.length) return;
+    previewIdx = index;
+    const cap = captures[index];
+    el('previewHeading').textContent = '#' + String(cap.num).padStart(2, '0');
+    el('previewImg').setAttribute('src', cap.dataUrl);
+    el('previewTime').textContent = HandoverExport.formatStamp(cap.date);
+    el('previewSharp').textContent = tr('sharpShort') + ' ' + Math.round(cap.sharpness);
+    el('previewNote').value = cap.note || '';
+    el('previewPrev').disabled = index <= 0;
+    el('previewNext').disabled = index >= captures.length - 1;
+    if (!previewDialog.open) previewDialog.showModal();
+  }
+
+  el('previewNote').oninput = () => {
+    if (previewIdx >= 0 && captures[previewIdx]) {
+      captures[previewIdx].note = el('previewNote').value.slice(0, 80);
+      renderGallery();
+    }
+  };
+  el('previewPrev').onclick = () => openPreview(previewIdx - 1);
+  el('previewNext').onclick = () => openPreview(previewIdx + 1);
+  el('previewDelete').onclick = () => {
+    if (previewIdx < 0 || !captures[previewIdx]) return;
+    const [removed] = captures.splice(previewIdx, 1);
+    undoBuffer = { type: 'delete', item: removed, index: previewIdx };
+    previewDialog.close();
+    previewIdx = -1;
+    updateCountUi();
+    renderGallery();
+    toast(tr('toastDeleted', { n: String(removed.num).padStart(2, '0') }), 2400);
+  };
+
+  // Help & Preferences dialog
+  const helpDialog = el('helpDialog');
+  el('help').onclick = () => helpDialog.showModal();
+
+  el('shareApp').onclick = async () => {
+    const shareUrl = location.protocol === 'file:' ? 'https://peterkuo.github.io/handsfree-log/' : location.origin + location.pathname;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: tr('appTitle'), url: shareUrl });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast(tr('toastCopied'));
+    } catch {
+      toast(shareUrl, 3200);
+    }
+  };
+
+  el('prefSettle').onchange = () => {
+    prefs.settleMs = Number(el('prefSettle').value);
+    engine.setOptions({ settleMs: prefs.settleMs });
+    savePrefs();
+    updateThresholdMarks();
+  };
+  el('prefSens').onchange = () => {
+    prefs.sensitivity = el('prefSens').value;
+    engine.setOptions({ sensitivity: prefs.sensitivity });
+    savePrefs();
+    updateThresholdMarks();
+  };
+  el('prefSharp').oninput = () => {
+    prefs.sharpFloor = Number(el('prefSharp').value);
+    el('prefSharpOut').textContent = String(prefs.sharpFloor);
+    engine.setOptions({ sharpFloor: prefs.sharpFloor });
+    savePrefs();
+    updateThresholdMarks();
+  };
+  el('prefDupGuard').onchange = () => {
+    prefs.dupGuard = el('prefDupGuard').checked;
+    engine.setOptions({ dupGuard: prefs.dupGuard });
+    savePrefs();
+  };
+  el('testToneBtn').onclick = () => {
+    audio.setEnabled(true);
+    audio.testSequence();
+    if (!prefs.soundOn) setTimeout(() => audio.setEnabled(false), 1200);
+  };
+
+  function resetAllPrefs() {
+    prefs = { ...DEFAULT_PREFS };
+    safeRemove(PREFS_KEY);
+    engine.setOptions({
+      settleMs: prefs.settleMs,
+      sensitivity: prefs.sensitivity,
+      sharpFloor: prefs.sharpFloor,
+      dupGuard: prefs.dupGuard
+    });
+    audio.setEnabled(prefs.soundOn);
+    demo.setScene(prefs.demoScene);
+    syncPrefsForm();
+    updateSoundUi();
+    updateModeUi();
+    toast(tr('toastPrefsReset'));
+  }
+  el('resetPrefsBtn').onclick = resetAllPrefs;
+
+  el('errorReload').onclick = () => history.go(0);
+  el('errorReset').onclick = () => {
+    resetAllPrefs();
+    safeRemove(LANG_KEY);
+    el('errorBanner').hidden = true;
+  };
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', ev => {
+    if (ev.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ev.target.tagName)) return;
+    if (ev.key === '?') {
+      ev.preventDefault();
+      if (!helpDialog.open) helpDialog.showModal();
+    } else if (ev.code === 'Space' && mode === 'demo' && !helpDialog.open && !previewDialog.open) {
+      ev.preventDefault();
+      el('demoFlip').click();
+    }
+  });
+
+  // Visibility & unsaved guard
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') releaseWakeLock();
+    else if (running) requestWakeLock();
+  });
+  window.addEventListener('beforeunload', ev => {
+    if (captures.length > 0) {
+      ev.preventDefault();
+      ev.returnValue = tr('unsavedLeave');
+    }
+  });
+
+  // Boot
+  syncPrefsForm();
+  translate();
+  updateCameraHint('');
+  demo.render(performance.now());
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

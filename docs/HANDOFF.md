@@ -1,0 +1,61 @@
+# handsfree-log 專案交接
+
+## 目標與使用情境
+- **產品名稱**：免動手點交拍（HandsfreeLog）
+- **定位（A 級｜記錄／財務倉儲點交）**：專治雙手正在點鈔、翻單據、蓋章而沒有第三隻手按快門。手機架好俯拍桌面，靠偵測「手伸入換紙 → 抽離靜止 0.4 秒 → Laplacian 清晰度達標」自動發出漸高叮聲並編號抓拍，收工一鍵匯出時間戳聯絡表長圖 PNG 與原圖 ZIP（含 UTF-8 BOM `manifest.csv`）。
+- **版本狀態**：`v001 · Beta`（`version.js` 為 `v001`，頁首低調顯示 `v001 · Beta by TaiOne`）。
+- **裝置優先**：行動裝置俯拍實戰優先，同時支援桌機無鏡頭完整模擬體驗與滑鼠鍵盤操作。
+
+## 施工前查核與適用條件
+- **查核日期**：2026-12-25（台灣時間）
+- **依據**：`../webapp-kit/`（`AGENTS.md`、`START.md`、`design.md`、`languages.md`、`legal.md`、`publishing.md`）與 `PM_相機WebApp發想_行政溝通協調記錄待辦_30人腦暴定案.md`。
+- **授權來源**：使用者批次啟動指令明確授權建立 `handsfree-log`、完成實作、低 Token 自動化驗收、打包 `offline.html`、`git` 提交、`gh` 建立公開儲存庫並啟用 Pages、同步登記本機與公開 `webApps` 清單並完成收尾。
+- **適用項目**：
+  - 純靜態 100% 本機處理零上傳、影像僅存記憶體不寫系統相簿。
+  - R020 無聲音訊禁令：僅在狀態轉換時播放短暫瞬態音（45–150ms），防休眠僅用螢幕 `navigator.wakeLock`（偵測期間啟用、暫停／切背景釋放）。
+  - R034 分段與粗體重點、R042 純文字 `by TaiOne` 與底部 `webApps` 連結（瀏覽器與離線單檔皆保留）。
+  - R053 分享配置：成果匯出／分享聯絡表位於主頁匯出列；工具連結分享置於「？」頂端。
+  - 頂部安全區留白（`viewport-fit=cover` + `--top-gap`）與語言選單防截字（`min-width: max(7.4rem, 112px)`）。
+  - Beta 標記：18 語系殼層與 `directory-names.json` 全齊；工具內文完整提供 `en`、`zh-TW`、`zh-CN`，其餘 15 語系乾淨 fallback 至英文。
+  - 不適用：Siri 捷徑、多份安裝隔離（本工具無持久業務資料庫，影像隨場次匯出）。
+
+## 檔案分工、資料保存、版本與快取機制
+- `index.html` / `style.css`：響應式雙欄（桌機）／單欄（手機）版面、Design Tokens、`prefers-reduced-motion`、無頭燈零抖動遙測列。
+- `engine.js`：純 JS 160×120 灰階動態能量 MAD、3×3 Laplacian 清晰度方差、16×12 去重指紋、確定性狀態機（`idle` → `armed` → `hand` → `settling` → `cooldown`）、Web Audio 漸高盲操音效。
+- `demo-scene.js`：俯拍木桌切割墊模擬器（點鈔樣張／單據憑證／包裹標籤），含真實手部滑動動畫、模糊失焦模擬與指標拖曳揮手。
+- `zip.js`：純 JS 零依賴 CRC-32 `STORE` ZIP 打包器與 UTF-8 BOM CSV 生成器。
+- `export.js`：1200px 寬時間戳聯絡表長圖 PNG 渲染器、ZIP 封裝（原圖 JPEG + `contact-sheet.png` + `manifest.csv`）與原生分享／下載。
+- `app.js`：介面整合、WebRTC 後鏡頭控制（HTTPS／權限退回模擬桌面）、Wake Lock、兩段式清空確認＋復原、Lightbox 放大預覽與備註編輯、全域錯誤橫幅。
+- `locales.js`：18 語系基底字典（`en`/`zh-TW`/`zh-CN` 全譯，其餘語系乾淨 fallback 英文）。
+- `site.js` / `download.js` / `versions.js` / `sw.js`：瀏覽器自動查版與安裝版手動更新快取隔離、GoatCounter 固定路徑 `/handsfree-log/`、`Ctrl+S`／`⌘S` 離線單檔、歷史版本按需讀取。
+- 資料保存：抓拍影像僅留記憶體（離開前 `beforeunload` 提醒）；`localStorage` 僅存 `handsfree-log.language` 與 `handsfree-log.prefs`（含 `schemaVersion: 1`、`try/catch` 包裝）。
+
+## 單檔離線版產生與驗收、授權和素材來源
+- 以 `node tools/offline.mjs`（或 `node tools/prepare-preview.mjs`）產出 `offline.html`，內嵌完整 CSS、JS 與 MIT 全文。
+- 所有圖示由 `tools/icons.mjs` 程式繪製，無任何外部圖檔、字型或 CDN。詳見 `docs/RIGHTS.md`。
+
+## 本機預覽、測試、建置及發布指令
+```sh
+node tools/icons.mjs
+node tools/prepare-preview.mjs
+node --test tools/verify.mjs
+node tools/preview.mjs
+```
+
+## GitHub 儲存庫、分支、Pages 來源、正式網址
+- 儲存庫：`https://github.com/peterkuo/handsfree-log`（公開，`main` 根目錄部署 Pages）
+- 正式網址：`https://peterkuo.github.io/handsfree-log/`
+- （發布完成後將於收尾補填確切 commit hash、Pages 狀態與兩份清單登記狀態）
+
+## 已測項目與結果、實機待測項目
+- **靜態與單元驗收**（`node --test tools/verify.mjs`）：**18/18 PASS**（無重複 ID、全 JS 語法、18 語系殼層＋`en/zh-TW/zh-CN` 完整文案、18 語系公開目錄名稱合法、`offline.html` 一致且含完整 MIT 與 R042 清單外連、`sw.js` 本機快取隔離、GoatCounter 路徑隔離、歷史版本儲存隔離、`preview.mjs` 放行清單、零孤兒互動控件、R020 無無聲音訊、狀態機 `HandIn→Settling→BlurSkip→Capture→DupSkip`、Laplacian 清晰度分離、CRC-32 PKZIP＋UTF-8 BOM CSV）。
+- **無頭 Edge 端對端煙霧測試（CDP）**：**PASS（0 `console.error` / 0 `pageerror` / 0 HTTP ≥ 400 / 0 水平溢位）**
+  - 桌機 `1280×800`：語言選單寬 `161px`、首屏完整容納預覽／遙測／主操作／模擬列／縮圖與匯出列；真實像素偵測連拍 `#01 → #02 → #03`（`sharp=110–112`）、`demoBlur` 經高速 28×18 離屏降採樣失焦確實觸發 `模糊已攔截`（`minSharp=6`）；燈箱預覽備註、刪除＋復原、兩段式清空＋復原、語系重整保留皆通過。
+  - 匯出驗證：聯絡表長圖 PNG（`198,107 bytes`）與純 JS ZIP（`295,451 bytes`，魔術位元組 `50 4B 03 04`）實測產生成功。
+  - 手機 `390×844`：無水平溢位、主操作與模擬鈕高度皆 ≥ 44px、頂部安全區清晰。
+  - 離線單檔 `file://` `offline.html`：獨立開啟並成功執行真實抓拍 `#01`。
+- **實機待測**：iPhone Safari（直橫向頂端清晰度、後鏡頭俯拍對焦、靜音開關影響音提示、主畫面安裝與手動更新、原生分享 PNG 到 LINE）、Android Chrome（安裝、後鏡頭權限與 Wake Lock）。
+
+## 已知限制與下一步
+- Beta 期僅 `en` / `zh-TW` / `zh-CN` 具完整工具文案，轉正時補齊其餘 15 語系完整翻譯。
+- 光線劇烈變化或強烈陰影可能短暫觸發 `HandIn`，可於「？」內調整動態靈敏度與清晰度門檻；未來可評估加入區域框選 ROI 與連拍後一鍵轉 PDF。
