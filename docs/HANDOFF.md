@@ -43,9 +43,20 @@ node tools/preview.mjs
 ```
 
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
-- 儲存庫：`https://github.com/peterkuo/handsfree-log`（公開，`main` 根目錄部署 Pages）
-- 正式網址：`https://peterkuo.github.io/handsfree-log/`
-- （發布完成後將於收尾補填確切 commit hash、Pages 狀態與兩份清單登記狀態）
+- 預計儲存庫：`https://github.com/peterkuo/handsfree-log`（公開，`main` 根目錄部署 Pages）
+- 預計正式網址：`https://peterkuo.github.io/handsfree-log/`
+- **目前狀態（2026-12-25 15:09 +08:00）**：本機 Git（`main` 分支）與 `catalog.local`（`免動手點交拍`）已完成；因 11 個新專案同時啟動建庫，觸發 GitHub 帳號層級 secondary rate limit（`HTTP 403`，`request ID: 2F2A:5AB6E:42A447:6ABC03:6B2E16A2`），`gh repo create` / `POST /user/repos` 暫時被擋。已停止連續重試以免延長冷卻。
+- **待冷卻後一鍵補完發布與清單登記**：
+  ```powershell
+  Set-Location "C:\projects\webApp\handsfree-log"
+  gh repo create peterkuo/handsfree-log --public --description "100% local overhead hands-free capture camera: detects hand in, paper settled (0.4s), and Laplacian sharpness, then exports timestamped contact sheet PNG and original ZIP archives." --homepage "https://peterkuo.github.io/handsfree-log/" --source . --remote origin --push
+  '{"source":{"branch":"main","path":"/"}}' | gh api --method POST repos/peterkuo/handsfree-log/pages --input -
+  ```
+  確認 Pages 上線後，在 `webapp-kit` 取得 `webApps` 鎖（或透過 `directory-queue.mjs`）執行 `git pull --rebase`、補登 `handsfree-log`（`v001`、`data-beta`、18 語系名稱見 `tools/directory-names.json`）、重建 `webApps/offline.html` 並推送與刷新 Local 清單。
+
+## 共用測試清單
+- Local 清單：`webapp-kit/catalog.local` 已登記 `"handsfree-log": "免動手點交拍"`；因 4417 服務當下未啟動，啟動後執行 `node tools/catalog.mjs --refresh` 即可顯示。
+- GitHub 公開 `webApps` 清單：待上述儲存庫建立並啟用 Pages 後補登。
 
 ## 已測項目與結果、實機待測項目
 - **靜態與單元驗收**（`node --test tools/verify.mjs`）：**18/18 PASS**（無重複 ID、全 JS 語法、18 語系殼層＋`en/zh-TW/zh-CN` 完整文案、18 語系公開目錄名稱合法、`offline.html` 一致且含完整 MIT 與 R042 清單外連、`sw.js` 本機快取隔離、GoatCounter 路徑隔離、歷史版本儲存隔離、`preview.mjs` 放行清單、零孤兒互動控件、R020 無無聲音訊、狀態機 `HandIn→Settling→BlurSkip→Capture→DupSkip`、Laplacian 清晰度分離、CRC-32 PKZIP＋UTF-8 BOM CSV）。

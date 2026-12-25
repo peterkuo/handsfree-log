@@ -39,4 +39,5 @@
 
 ## 📥 第四層：近期討論收件區（待壓縮）
 
-- `2026-12-25`｜初版 `v001 · Beta` 建置、自動化驗收與正式發布完成（待收尾填入 commit 與網址）。
+- `2026-12-25`｜初版 `v001 · Beta` 已完成實作、18/18 靜態單元驗收、無頭 Edge 全流程 E2E 煙霧測試（含真實模糊攔截 `minSharp=6`、PNG 聯絡表 `198KB`、ZIP `295KB`、手機 `390×844` 與 `file://` 離線單檔）、本機 Git 提交與 `catalog.local` 登記。
+- `2026-12-25`｜待補事項：因 11 個新專案並行建庫觸發 GitHub secondary rate limit（`HTTP 403`），待冷卻後補執行 `gh repo create`、推送 `main`、啟用 Pages 與登記公開 `webApps` 清單。
