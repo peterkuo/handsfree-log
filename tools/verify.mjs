@@ -183,7 +183,7 @@ test('history stays on demand and archive builder isolates storage cleanly', () 
   const version = html.match(/const RELEASE = '(v\d+)';/)[1];
   const archived = fixedHTML(html, version, license);
   assert.match(archived, /Content-Security-Policy/);
-  assert.match(archived, /archive:handsfree-log:v001:/);
+  assert.match(archived, new RegExp('archive:handsfree-log:' + version + ':'));
   assert.doesNotMatch(read('sw.js'), /\.\/history\//);
   assert.doesNotMatch(html, /id="versions"|\.\/history\/|src="\.\/versions\.js"/);
   assert.throws(() => fixedHTML(html + 'fetch(url)', version, license));
@@ -269,6 +269,33 @@ test('HandsfreeEngine state machine: HandIn -> Settling -> BlurSkip -> Capture -
   const cap2 = sm.step({ now: 3150, motion: 0.2, sharpness: 38, sig: sigB });
   assert.equal(cap2.event, 'capture');
   assert.equal(cap2.index, 2);
+});
+
+test('HandsfreeEngine persistent blur enters blurHold instead of looping and recovers cleanly', () => {
+  const sm = HandsfreeEngine.createStateMachine({ settleMs: 400, sensitivity: 'std', sharpFloor: 14, dupGuard: true });
+  const sig = new Float32Array(192).fill(90);
+  sm.arm(0);
+  sm.step({ now: 100, motion: 12, sharpness: 4, sig });
+  sm.step({ now: 150, motion: 14, sharpness: 4, sig });
+  sm.step({ now: 250, motion: 0.5, sharpness: 4, sig });
+  // 1st blur -> blurReject, back to hand for one retry
+  const r1 = sm.step({ now: 700, motion: 0.4, sharpness: 4, sig });
+  assert.equal(r1.event, 'blurReject');
+  assert.equal(sm.getState(), 'hand');
+  // 2nd consecutive blur -> blurPersist & blurHold (no silent loop)
+  sm.step({ now: 750, motion: 0.4, sharpness: 4, sig });
+  const r2 = sm.step({ now: 1200, motion: 0.3, sharpness: 4, sig });
+  assert.equal(r2.event, 'blurPersist');
+  assert.equal(sm.getState(), 'blurHold');
+  // Stays in blurHold while blurry
+  const r3 = sm.step({ now: 2000, motion: 0.2, sharpness: 5, sig });
+  assert.equal(r3.state, 'blurHold');
+  assert.equal(r3.progress, 0);
+  // Recovers automatically when focus becomes sharp
+  const r4 = sm.step({ now: 2100, motion: 0.2, sharpness: 32, sig });
+  assert.equal(r4.state, 'settling');
+  const cap = sm.step({ now: 2550, motion: 0.2, sharpness: 32, sig });
+  assert.equal(cap.event, 'capture');
 });
 
 test('Laplacian sharpness reliably separates crisp edges from smooth blur', () => {

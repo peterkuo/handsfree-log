@@ -20,6 +20,16 @@ const HandoverExport = (() => {
       '-' + pad2(date.getHours()) + pad2(date.getMinutes()) + pad2(date.getSeconds());
   }
 
+  function truncateText(ctx, text, maxWidth) {
+    if (!text) return '';
+    if (ctx.measureText(text).width <= maxWidth) return text;
+    let out = text;
+    while (out.length > 1 && ctx.measureText(out + '…').width > maxWidth) {
+      out = out.slice(0, -1);
+    }
+    return out + '…';
+  }
+
   function loadImage(dataUrl) {
     return new Promise((resolve, reject) => {
       const img = new Image();
@@ -133,11 +143,13 @@ const HandoverExport = (() => {
       ctx.fillText(sharpLabel + ' ' + Math.round(cap.sharpness), x + cardW - 14, y + thumbH + 30);
       ctx.textAlign = 'left';
 
-      const noteLine = cap.note ? cap.note : (cap.source === 'camera' ? 'camera' : 'demo');
-      ctx.fillStyle = '#565f59';
-      ctx.font = '18px system-ui, sans-serif';
-      const clipped = noteLine.length > 34 ? noteLine.slice(0, 33) + '…' : noteLine;
-      ctx.fillText(clipped, x + 14, y + thumbH + 58);
+      const noteLine = (cap.note || '').trim();
+      if (noteLine) {
+        ctx.fillStyle = '#565f59';
+        ctx.font = '18px system-ui, sans-serif';
+        const clipped = truncateText(ctx, noteLine, cardW - 28);
+        ctx.fillText(clipped, x + 14, y + thumbH + 58);
+      }
     }
 
     // Footer

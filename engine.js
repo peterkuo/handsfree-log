@@ -101,7 +101,7 @@ const HandsfreeEngine = (() => {
   }
 
   // Deterministic state machine controller.
-  // States: 'idle' | 'armed' | 'hand' | 'settling' | 'cooldown'
+  // States: 'idle' | 'armed' | 'hand' | 'settling' | 'blurHold' | 'cooldown'
   function createStateMachine(initialOpts) {
     const opts = {
       settleMs: 400,
@@ -117,7 +117,7 @@ const HandsfreeEngine = (() => {
     let cooldownUntil = 0;
     let lastCapturedSig = null;
     let capturedCount = 0;
-    let blurRetried = false;
+    let blurCount = 0;
 
     function thresholds() {
       return SENSITIVITY_PRESETS[opts.sensitivity] || SENSITIVITY_PRESETS.std;
@@ -132,25 +132,27 @@ const HandsfreeEngine = (() => {
       enterStreak = 0;
       settleStart = 0;
       cooldownUntil = now || 0;
-      blurRetried = false;
+      blurCount = 0;
     }
 
     function disarm() {
       state = 'idle';
       enterStreak = 0;
       settleStart = 0;
-      blurRetried = false;
+      blurCount = 0;
     }
 
     function resetCaptures() {
       lastCapturedSig = null;
       capturedCount = 0;
-      blurRetried = false;
+      blurCount = 0;
     }
 
     function registerManualCapture(sig) {
       lastCapturedSig = sig || null;
       capturedCount++;
+      blurCount = 0;
+      if (state === 'blurHold') state = 'armed';
     }
 
     function step({ now, motion, sharpness, sig }) {
@@ -162,7 +164,7 @@ const HandsfreeEngine = (() => {
         if (now >= cooldownUntil) {
           state = 'armed';
           enterStreak = 0;
-          blurRetried = false;
+          blurCount = 0;
         }
         return { state, event: null, progress: 0 };
       }
@@ -172,11 +174,25 @@ const HandsfreeEngine = (() => {
           if (enterStreak >= 2) {
             state = 'hand';
             enterStreak = 0;
-            blurRetried = false;
+            blurCount = 0;
             return { state, event: 'handIn', progress: 0 };
           }
         } else {
           enterStreak = 0;
+        }
+        return { state, event: null, progress: 0 };
+      }
+      if (state === 'blurHold') {
+        if (motion >= th.enter) {
+          state = 'hand';
+          blurCount = 0;
+          return { state, event: null, progress: 0 };
+        }
+        if (sharpness >= opts.sharpFloor && motion <= th.still) {
+          state = 'settling';
+          settleStart = now;
+          blurCount = 0;
+          return { state, event: null, progress: 0 };
         }
         return { state, event: null, progress: 0 };
       }
@@ -197,19 +213,21 @@ const HandsfreeEngine = (() => {
         const progress = Math.min(1, elapsed / opts.settleMs);
         if (elapsed >= opts.settleMs) {
           if (sharpness < opts.sharpFloor) {
-            // Skip blurry frame, keep watching cleanly so steady frame can retry
-            state = 'hand';
             settleStart = 0;
-            if (!blurRetried) {
-              blurRetried = true;
+            blurCount++;
+            if (blurCount === 1) {
+              // First blur: skip and allow one clean retry when focus settles
+              state = 'hand';
               return { state, event: 'blurReject', progress: 0 };
             }
-            return { state, event: null, progress: 0 };
+            // Persistent blur: hold cleanly instead of looping hand <-> settling forever
+            state = 'blurHold';
+            return { state, event: 'blurPersist', progress: 0 };
           }
           if (opts.dupGuard && lastCapturedSig && signatureDiff(sig, lastCapturedSig) < th.dupDiff) {
             state = 'armed';
             settleStart = 0;
-            blurRetried = false;
+            blurCount = 0;
             return { state, event: 'duplicateSkip', progress: 0 };
           }
           lastCapturedSig = sig || null;
@@ -217,7 +235,7 @@ const HandsfreeEngine = (() => {
           state = 'cooldown';
           cooldownUntil = now + opts.cooldownMs;
           settleStart = 0;
-          blurRetried = false;
+          blurCount = 0;
           return { state, event: 'capture', progress: 1, index: capturedCount };
         }
         return { state, event: null, progress };

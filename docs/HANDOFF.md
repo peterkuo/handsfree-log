@@ -3,7 +3,7 @@
 ## 目標與使用情境
 - **產品名稱**：免動手點交拍（HandsfreeLog）
 - **定位（A 級｜記錄／財務倉儲點交）**：專治雙手正在點鈔、翻單據、蓋章而沒有第三隻手按快門。手機架好俯拍桌面，靠偵測「手伸入換紙 → 抽離靜止 0.4 秒 → Laplacian 清晰度達標」自動發出漸高叮聲並編號抓拍，收工一鍵匯出時間戳聯絡表長圖 PNG 與原圖 ZIP（含 UTF-8 BOM `manifest.csv`）。
-- **版本狀態**：`v001 · Beta`（`version.js` 為 `v001`，頁首低調顯示 `v001 · Beta by TaiOne`）。
+- **版本狀態**：`v002 · Beta`（`version.js` 為 `v002`，頁首低調顯示 `v002 · Beta by TaiOne`）。
 - **裝置優先**：行動裝置俯拍實戰優先，同時支援桌機無鏡頭完整模擬體驗與滑鼠鍵盤操作。
 
 ## 施工前查核與適用條件
@@ -76,3 +76,15 @@ node tools/preview.mjs
 - **正式網址 / Pages**：[https://peterkuo.github.io/handsfree-log/](https://peterkuo.github.io/handsfree-log/)（`main` / `/` 已啟用）
 - **交付版本**：`v001`（程式提交 `4c67959eab093f0770fcc0e4e79d167996439e82`，純交接紀錄不升版）
 - **公開目錄佇列**：已投遞進 `webapp-kit` `directory-queue`，待全批補推完成後合批同步至 `webApps`。
+
+## v002 產品審查修繕紀錄（2026-12-26）
+- **依據**：`docs/REVIEW.md`（原評分 77）Top 3 與關鍵 Bug，同步落實 R098／R099／R100 基準。
+- **核心變更**：
+  1. **解除 `960×600` 裁切改原比例＋高解析離屏擷取**：`camera` 模式向後鏡頭請求理想 `1920×1080`，依 `videoWidth / videoHeight` 動態調整取景框與預覽畫布比例（直拍不腰斬、`object-fit: contain`）；按快門改用獨立離屏畫布以鏡頭原生解析度（最長邊上限 2048px、JPEG 0.92）擷取原圖，縮圖亦改 `object-fit: contain`。
+  2. **主頁 80/20 減法與單一焦點**：將 `.telemetry` 三欄工程儀表移入「？」說明與設定視窗上方作為即時感測校準區；主畫面改以取景框四角對焦色標（`data-focus` 綠／紅）＋底部 4px 穩定進度條承接狀態；刪除 `.demo-hint` 並壓縮 `#demoBar` 為緊湊單列；將 `#exportSheet` 改為穩重墨色，讓 `#toggleRun` 成為全頁唯一墨綠主色焦點。
+  3. **狀態機防呆、就地確認與局部更新**：`engine.js` 持續模糊第 2 次進入 `blurHold` 狀態並顯示持續提示（不再在 `hand ↔ settling` 無限靜默空轉），對焦清晰或手部移動即自動恢復；`#clearBtn` 首擊原地變身紅框「確定清空？」（3.5s 自動復原）；`#previewNote` 輸入改局部更新單張 `.shot-note` 節點不再整欄 `replaceChildren()`；`export.js` 移除無備註時硬塞的 `'camera'`/`'demo'` 字樣並改用 `ctx.measureText` 精準截斷中文字；桌機不支援原生檔案分享時改提供「複製長圖」一鍵寫入剪貼簿；`#toast` 升級 `popover="manual"`（R098）；按鈕熱區對齊 ≥ 44px（R100）。
+  4. **多語與離線重建**：同步補齊 `en` / `zh-TW` / `zh-CN` 新增鍵值，版號升至 `v002` 並以 `node tools/offline.mjs` 重建 `offline.html`。
+- **驗收結果**：
+  - `node --test tools/verify.mjs`：**19/19 PASS**（含新增持續模糊 `blurHold` 狀態機恢復測試）
+  - `stability-lint.mjs handsfree-log`：**PASS（0 error, 0 warn）**
+  - `stability-smoke.mjs handsfree-log`：**PASS（5/5 gates）**

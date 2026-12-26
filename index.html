@@ -40,7 +40,7 @@
     <header class="topbar">
       <div class="brand-line">
         <strong id="appTitle" data-text="appTitle">HandsfreeLog</strong>
-        <span class="meta-inline" dir="ltr"><small id="version">v001</small><span class="beta-tag"> · Beta</span><span class="byline"> by TaiOne</span></span>
+        <span class="meta-inline" dir="ltr"><small id="version">v002</small><span class="beta-tag"> · Beta</span><span class="byline"> by TaiOne</span></span>
       </div>
       <div class="topbar-actions">
         <select id="language" aria-label="Language"></select>
@@ -50,9 +50,13 @@
 
     <div class="workspace">
       <section class="stage-col" aria-label="Capture stage">
-        <div class="viewport-wrap" id="viewportWrap">
+        <div class="viewport-wrap" id="viewportWrap" data-focus="idle">
           <canvas id="stageCanvas" width="960" height="600" aria-label="Overhead capture preview"></canvas>
           <video id="cameraVideo" playsinline muted autoplay hidden></video>
+
+          <div class="focus-corners" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
 
           <div class="hud-top">
             <span id="statePill" class="state-pill state-idle" role="status" aria-live="polite">
@@ -67,41 +71,11 @@
             <span id="blurAlert" class="blur-alert" role="status" hidden data-text="blurRejected">Blurry frame skipped</span>
           </div>
 
+          <div class="settle-strip" aria-hidden="true">
+            <div id="settleStripFill" class="settle-strip-fill"></div>
+          </div>
+
           <div id="shutterFlash" class="shutter-flash" aria-hidden="true"></div>
-        </div>
-
-        <div class="telemetry" aria-label="Live sensor metrics">
-          <div class="metric">
-            <div class="metric-head">
-              <span data-text="metricMotion">Motion</span>
-              <span id="motionVal" class="num" dir="ltr">0.0</span>
-            </div>
-            <div class="bar-track" aria-hidden="true">
-              <div id="motionBar" class="bar-fill motion-fill"></div>
-              <div id="motionMark" class="bar-mark"></div>
-            </div>
-          </div>
-
-          <div class="metric">
-            <div class="metric-head">
-              <span data-text="metricSharp">Sharpness</span>
-              <span id="sharpVal" class="num" dir="ltr">0</span>
-            </div>
-            <div class="bar-track" aria-hidden="true">
-              <div id="sharpBar" class="bar-fill sharp-fill"></div>
-              <div id="sharpMark" class="bar-mark"></div>
-            </div>
-          </div>
-
-          <div class="metric">
-            <div class="metric-head">
-              <span data-text="metricSettle">Settle</span>
-              <span id="settleVal" class="num" dir="ltr">0.4s</span>
-            </div>
-            <div class="bar-track" aria-hidden="true">
-              <div id="settleBar" class="bar-fill settle-fill"></div>
-            </div>
-          </div>
         </div>
 
         <div class="primary-controls">
@@ -123,7 +97,6 @@
             <button id="sceneReceipts" type="button" class="scene-chip" data-scene="receipts" data-text="sceneReceipts">Receipts</button>
             <button id="sceneParcels" type="button" class="scene-chip" data-scene="parcels" data-text="sceneParcels">Parcels</button>
           </div>
-          <p class="demo-hint" data-text="demoHint">No camera needed here — tap “Simulate Next Item” or drag across the desk to trigger real motion + sharpness detection.</p>
         </div>
 
         <p id="cameraHint" class="camera-hint" hidden></p>
@@ -162,7 +135,7 @@
     </div>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden></div>
 
   <dialog id="previewDialog" class="preview-dialog" aria-labelledby="previewHeading">
     <form method="dialog" class="dialog-head">
@@ -207,6 +180,40 @@
 
     <div class="prefs-section">
       <h3 data-text="prefsTitle">Detection settings</h3>
+      <p class="diag-caption" data-text="diagTitle">Live sensor monitor</p>
+      <div class="telemetry telemetry-dialog" aria-label="Live sensor metrics">
+        <div class="metric">
+          <div class="metric-head">
+            <span data-text="metricMotion">Motion</span>
+            <span id="motionVal" class="num" dir="ltr">0.0</span>
+          </div>
+          <div class="bar-track" aria-hidden="true">
+            <div id="motionBar" class="bar-fill motion-fill"></div>
+            <div id="motionMark" class="bar-mark"></div>
+          </div>
+        </div>
+
+        <div class="metric">
+          <div class="metric-head">
+            <span data-text="metricSharp">Sharpness</span>
+            <span id="sharpVal" class="num" dir="ltr">0</span>
+          </div>
+          <div class="bar-track" aria-hidden="true">
+            <div id="sharpBar" class="bar-fill sharp-fill"></div>
+            <div id="sharpMark" class="bar-mark"></div>
+          </div>
+        </div>
+
+        <div class="metric">
+          <div class="metric-head">
+            <span data-text="metricSettle">Settle</span>
+            <span id="settleVal" class="num" dir="ltr">0.4s</span>
+          </div>
+          <div class="bar-track" aria-hidden="true">
+            <div id="settleBar" class="bar-fill settle-fill"></div>
+          </div>
+        </div>
+      </div>
       <label class="pref-row">
         <span data-text="prefSettle">Settle delay</span>
         <select id="prefSettle">

@@ -108,14 +108,21 @@
   }
 
   // Core runtime state
+  const viewportWrap = el('viewportWrap');
   const stageCanvas = el('stageCanvas');
   const stageCtx = stageCanvas.getContext('2d', { willReadFrequently: true });
   const cameraVideo = el('cameraVideo');
   const emptyStateEl = el('emptyState');
+  const settleStrip = document.querySelector('.settle-strip');
+  const settleStripFill = el('settleStripFill');
   const sampleCanvas = document.createElement('canvas');
   sampleCanvas.width = SAMPLE_W;
   sampleCanvas.height = SAMPLE_H;
   const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+  const captureCanvas = document.createElement('canvas');
+  const captureCtx = captureCanvas.getContext('2d');
+  const MAX_PREVIEW_EDGE = 960;
+  const MAX_CAPTURE_EDGE = 2048;
 
   const demo = DemoScene.createDemoController(stageCanvas);
   demo.setScene(prefs.demoScene);
@@ -142,12 +149,14 @@
   let sessionStartedAt = 0;
   let undoBuffer = null; // { type: 'clear'|'delete', items, index }
   let clearArmedUntil = 0;
+  let clearResetTimer = null;
   let pillOverride = null; // { key, cls, until }
   let blurAlertUntil = 0;
   let toastTimer = null;
   let previewIdx = -1;
   let wakeLock = null;
   let lastElapsedText = '';
+  let shareMode = 'none'; // 'native' | 'copy' | 'none'
 
   window.isAppIdle = () => !running && captures.length === 0;
 
@@ -173,8 +182,42 @@
     const node = el('toast');
     node.textContent = msg;
     node.hidden = false;
+    if (typeof node.showPopover === 'function') {
+      try { node.showPopover(); } catch {}
+    }
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { node.hidden = true; }, durationMs || 1900);
+    toastTimer = setTimeout(() => {
+      if (typeof node.hidePopover === 'function') {
+        try { node.hidePopover(); } catch {}
+      }
+      node.hidden = true;
+    }, durationMs || 1900);
+  }
+
+  function resetClearConfirm() {
+    clearArmedUntil = 0;
+    clearTimeout(clearResetTimer);
+    clearResetTimer = null;
+    const btn = el('clearBtn');
+    btn.classList.remove('confirming');
+    btn.textContent = tr('clear');
+  }
+
+  function updateShareButtonUi() {
+    const btn = el('shareSheet');
+    const bar = document.querySelector('.export-bar');
+    if (shareMode === 'native') {
+      btn.hidden = false;
+      btn.textContent = tr('shareBtn');
+      bar.classList.add('has-share');
+    } else if (shareMode === 'copy') {
+      btn.hidden = false;
+      btn.textContent = tr('copySheetBtn');
+      bar.classList.add('has-share');
+    } else {
+      btn.hidden = true;
+      bar.classList.remove('has-share');
+    }
   }
 
   function updateCountUi() {
@@ -263,9 +306,11 @@
     el('previewNote').placeholder = tr('notePlaceholder');
     el('version').textContent = RELEASE;
     // Preserve dynamic button labels
+    resetClearConfirm();
     updateModeUi();
     updateRunUi();
     updateSoundUi();
+    updateShareButtonUi();
     updateCountUi();
     renderGallery();
   }
@@ -297,6 +342,7 @@
       const cap = captures[i];
       const card = document.createElement('article');
       card.className = 'shot-card';
+      card.dataset.capId = cap.id;
       card.setAttribute('role', 'listitem');
 
       const btn = document.createElement('button');
@@ -335,14 +381,62 @@
     }
   }
 
+  function updateCardNote(cap) {
+    const list = el('captureList');
+    const card = list.querySelector('[data-cap-id="' + cap.id + '"]');
+    if (!card) return;
+    const meta = card.querySelector('.shot-meta');
+    if (!meta) return;
+    let nt = meta.querySelector('.shot-note');
+    if (cap.note) {
+      if (!nt) {
+        nt = document.createElement('div');
+        nt.className = 'shot-note';
+        meta.appendChild(nt);
+      }
+      nt.textContent = cap.note;
+    } else if (nt) {
+      nt.remove();
+    }
+  }
+
   function flashShutter() {
     const f = el('shutterFlash');
     f.classList.add('flash');
     requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('flash')));
   }
 
+  function syncCameraCanvasSize(vw, vh) {
+    const scale = Math.min(1, MAX_PREVIEW_EDGE / Math.max(vw, vh));
+    const pw = Math.max(160, Math.round(vw * scale));
+    const ph = Math.max(120, Math.round(vh * scale));
+    if (stageCanvas.width !== pw || stageCanvas.height !== ph) {
+      stageCanvas.width = pw;
+      stageCanvas.height = ph;
+    }
+    const ratioStr = vw + ' / ' + vh;
+    if (viewportWrap.style.aspectRatio !== ratioStr) {
+      viewportWrap.style.aspectRatio = ratioStr;
+    }
+  }
+
   function captureFrame(isManual) {
-    const dataUrl = stageCanvas.toDataURL('image/jpeg', 0.88);
+    let dataUrl;
+    if (mode === 'camera' && cameraStream && cameraVideo.readyState >= 2 && cameraVideo.videoWidth > 0) {
+      const vw = cameraVideo.videoWidth;
+      const vh = cameraVideo.videoHeight;
+      const scale = Math.min(1, MAX_CAPTURE_EDGE / Math.max(vw, vh));
+      const cw = Math.round(vw * scale);
+      const ch = Math.round(vh * scale);
+      if (captureCanvas.width !== cw || captureCanvas.height !== ch) {
+        captureCanvas.width = cw;
+        captureCanvas.height = ch;
+      }
+      captureCtx.drawImage(cameraVideo, 0, 0, cw, ch);
+      dataUrl = captureCanvas.toDataURL('image/jpeg', 0.92);
+    } else {
+      dataUrl = stageCanvas.toDataURL('image/jpeg', 0.88);
+    }
     const now = new Date();
     if (captures.length === 0) sessionStartedAt = now.getTime();
     const item = {
@@ -356,6 +450,7 @@
     };
     captures.push(item);
     undoBuffer = null;
+    resetClearConfirm();
     if (isManual) engine.registerManualCapture(latestSig);
     flashShutter();
     audio.capture(item.num);
@@ -382,19 +477,8 @@
       const vw = cameraVideo.videoWidth;
       const vh = cameraVideo.videoHeight;
       if (vw && vh) {
-        const cw = stageCanvas.width;
-        const ch = stageCanvas.height;
-        const vr = vw / vh;
-        const cr = cw / ch;
-        let sx = 0, sy = 0, sw = vw, sh = vh;
-        if (vr > cr) {
-          sw = vh * cr;
-          sx = (vw - sw) / 2;
-        } else {
-          sh = vw / cr;
-          sy = (vh - sh) / 2;
-        }
-        stageCtx.drawImage(cameraVideo, sx, sy, sw, sh, 0, 0, cw, ch);
+        syncCameraCanvasSize(vw, vh);
+        stageCtx.drawImage(cameraVideo, 0, 0, stageCanvas.width, stageCanvas.height);
       }
     } else {
       demo.render(now);
@@ -422,19 +506,40 @@
       audio.blurReject();
       blurAlertUntil = now + 1800;
       pillOverride = { key: 'stateBlur', cls: 'state-blur', until: now + 1300 };
+    } else if (res.event === 'blurPersist') {
+      audio.blurReject();
     } else if (res.event === 'duplicateSkip') {
       pillOverride = { key: 'stateDuplicate', cls: 'state-idle', until: now + 1100 };
     }
 
-    // Telemetry HUD updates
+    // Diagnostic telemetry inside Help dialog + lightweight viewfinder indicators on stage
     el('motionVal').textContent = latestMotion.toFixed(1);
     el('motionBar').style.width = Math.min(100, latestMotion * 2.5) + '%';
     el('sharpVal').textContent = String(Math.round(latestSharpness));
     const sharpPct = Math.min(100, (latestSharpness / 120) * 100);
     el('sharpBar').style.width = sharpPct + '%';
-    el('sharpBar').classList.toggle('low', latestSharpness < prefs.sharpFloor);
-    el('settleBar').style.width = Math.round(res.progress * 100) + '%';
-    el('blurAlert').hidden = now >= blurAlertUntil;
+    const isBlurry = latestSharpness < prefs.sharpFloor;
+    el('sharpBar').classList.toggle('low', isBlurry);
+    const progressPct = Math.round(res.progress * 100) + '%';
+    el('settleBar').style.width = progressPct;
+
+    // Minimal viewfinder reticle & bottom 4px settle bar
+    const focusState = !running ? 'idle' : isBlurry ? 'blur' : 'ok';
+    if (viewportWrap.dataset.focus !== focusState) viewportWrap.dataset.focus = focusState;
+    const showSettleStrip = res.state === 'settling' && res.progress > 0;
+    settleStrip.classList.toggle('active', showSettleStrip);
+    settleStripFill.style.width = showSettleStrip ? progressPct : '0%';
+
+    const blurAlertEl = el('blurAlert');
+    if (res.state === 'blurHold') {
+      blurAlertEl.textContent = tr('blurPersistAlert');
+      blurAlertEl.hidden = false;
+    } else if (now < blurAlertUntil) {
+      blurAlertEl.textContent = tr('blurRejected');
+      blurAlertEl.hidden = false;
+    } else {
+      blurAlertEl.hidden = true;
+    }
 
     if (pillOverride && now < pillOverride.until) {
       setStatePill(pillOverride.key, pillOverride.cls);
@@ -445,6 +550,7 @@
         armed: ['stateArmed', 'state-armed'],
         hand: ['stateHand', 'state-hand'],
         settling: ['stateSettling', 'state-settle'],
+        blurHold: ['stateBlurHold', 'state-blur'],
         cooldown: ['stateCaptured', 'state-capture']
       };
       const pair = map[res.state] || map.idle;
@@ -477,6 +583,10 @@
     cameraVideo.hidden = true;
     mode = 'demo';
     prevLuma = null;
+    viewportWrap.classList.remove('is-camera');
+    viewportWrap.style.aspectRatio = '';
+    stageCanvas.width = 960;
+    stageCanvas.height = 600;
     updateModeUi();
   }
 
@@ -488,7 +598,7 @@
     updateCameraHint('cameraOpening');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
         audio: false
       });
       cameraStream = stream;
@@ -496,11 +606,14 @@
       await cameraVideo.play().catch(() => {});
       mode = 'camera';
       prevLuma = null;
+      viewportWrap.classList.add('is-camera');
       updateCameraHint('');
       updateModeUi();
     } catch {
       updateCameraHint('cameraHintDenied');
       mode = 'demo';
+      viewportWrap.classList.remove('is-camera');
+      viewportWrap.style.aspectRatio = '';
       updateModeUi();
     }
   }
@@ -603,16 +716,21 @@
   stageCanvas.addEventListener('pointerup', releasePointer);
   stageCanvas.addEventListener('pointercancel', releasePointer);
 
-  // Clear (two-tap confirm + Undo) & Undo
+  // Clear (in-place two-tap confirm + Undo, R099) & Undo
   el('clearBtn').onclick = () => {
     if (captures.length === 0) return;
     const now = performance.now();
     if (now > clearArmedUntil) {
       clearArmedUntil = now + 3500;
+      const btn = el('clearBtn');
+      btn.classList.add('confirming');
+      btn.textContent = tr('confirmClearBtn');
+      clearTimeout(clearResetTimer);
+      clearResetTimer = setTimeout(resetClearConfirm, 3550);
       toast(tr('confirmClearAgain', { n: captures.length }), 2800);
       return;
     }
-    clearArmedUntil = 0;
+    resetClearConfirm();
     undoBuffer = { type: 'clear', items: captures.slice(), prevNextNum: nextNum, prevStart: sessionStartedAt };
     const n = captures.length;
     captures = [];
@@ -626,6 +744,7 @@
 
   el('undoBtn').onclick = () => {
     if (!undoBuffer) return;
+    resetClearConfirm();
     if (undoBuffer.type === 'clear') {
       captures = undoBuffer.items;
       nextNum = undoBuffer.prevNextNum;
@@ -654,16 +773,19 @@
     };
   }
 
-  // Detect native file sharing capability
+  // Detect native file sharing or desktop clipboard image copy capability
   try {
     if (navigator.canShare && typeof File === 'function') {
       const testFile = new File([new Uint8Array([1])], 't.png', { type: 'image/png' });
       if (navigator.canShare({ files: [testFile] })) {
-        el('shareSheet').hidden = false;
-        document.querySelector('.export-bar').classList.add('has-share');
+        shareMode = 'native';
       }
     }
+    if (shareMode === 'none' && navigator.clipboard && typeof navigator.clipboard.write === 'function' && typeof ClipboardItem === 'function') {
+      shareMode = 'copy';
+    }
   } catch {}
+  updateShareButtonUi();
 
   el('exportSheet').onclick = async () => {
     if (captures.length === 0) return;
@@ -697,17 +819,30 @@
 
   el('shareSheet').onclick = async () => {
     if (captures.length === 0) return;
+    const btn = el('shareSheet');
+    btn.disabled = true;
     try {
       const { blob, filename } = await HandoverExport.exportContactSheetPng(getExportMeta());
-      const file = new File([blob], filename, { type: 'image/png' });
-      if (navigator.share && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ title: getExportMeta().title, files: [file] });
-      } else {
-        HandoverExport.triggerBlobDownload(blob, filename);
-        toast(tr('toastExportedSheet'));
+      if (shareMode === 'native') {
+        const file = new File([blob], filename, { type: 'image/png' });
+        if (navigator.share && navigator.canShare?.({ files: [file] })) {
+          await navigator.share({ title: getExportMeta().title, files: [file] });
+          return;
+        }
       }
+      if (navigator.clipboard && typeof navigator.clipboard.write === 'function' && typeof ClipboardItem === 'function') {
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          toast(tr('toastSheetCopied'));
+          return;
+        } catch {}
+      }
+      HandoverExport.triggerBlobDownload(blob, filename);
+      toast(shareMode === 'copy' ? tr('toastCopyFailed') : tr('toastExportedSheet'));
     } catch (err) {
       if (err?.name !== 'AbortError') toast(tr('toastShareFailed'));
+    } finally {
+      updateCountUi();
     }
   };
 
@@ -730,7 +865,7 @@
   el('previewNote').oninput = () => {
     if (previewIdx >= 0 && captures[previewIdx]) {
       captures[previewIdx].note = el('previewNote').value.slice(0, 80);
-      renderGallery();
+      updateCardNote(captures[previewIdx]);
     }
   };
   el('previewPrev').onclick = () => openPreview(previewIdx - 1);
