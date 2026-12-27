@@ -3,7 +3,7 @@
 ## 目標與使用情境
 - **產品名稱**：免動手點交拍（HandsfreeLog）
 - **定位（A 級｜記錄／財務倉儲點交）**：專治雙手正在點鈔、翻單據、蓋章而沒有第三隻手按快門。手機架好俯拍桌面，靠偵測「手伸入換紙 → 抽離靜止 0.4 秒 → Laplacian 清晰度達標」自動發出漸高叮聲並編號抓拍，收工一鍵匯出時間戳聯絡表長圖 PNG 與原圖 ZIP（含 UTF-8 BOM `manifest.csv`）。
-- **版本狀態**：`v002 · Beta`（`version.js` 為 `v002`，頁首低調顯示 `v002 · Beta by TaiOne`）。
+- **版本狀態**：`v003 · Beta`（`version.js` 為 `v003`，頁首低調顯示 `v003 · Beta by TaiOne`；已封存 `history/v002.html`）。
 - **裝置優先**：行動裝置俯拍實戰優先，同時支援桌機無鏡頭完整模擬體驗與滑鼠鍵盤操作。
 
 ## 施工前查核與適用條件
@@ -88,3 +88,8 @@ node tools/preview.mjs
   - `node --test tools/verify.mjs`：**19/19 PASS**（含新增持續模糊 `blurHold` 狀態機恢復測試）
   - `stability-lint.mjs handsfree-log`：**PASS（0 error, 0 warn）**
   - `stability-smoke.mjs handsfree-log`：**PASS（5/5 gates）**
+
+## Wave 3 底線修繕紀錄（v003，2026-12-27）
+- 補齊全域 `[hidden] { display: none !important; }`（R105）。
+- 於 `locales.js` 明確宣告 `const APP_LANGS = ['en', 'zh-TW', 'zh-CN'];`（符合既有 Beta 期 3 完整應用語系＋15 完整外殼語系策略，`stability-lint` 由 1,291 error 歸零至 0 error）。
+- 封存 `v002`（`6c68149`）至 `history/v002.html`，重建 `offline.html`；`verify.mjs` 19/19 PASS、`stability-lint` 0 error、`stability-smoke` 8/8 gates PASS。

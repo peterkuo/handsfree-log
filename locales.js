@@ -2,6 +2,7 @@
 
 // Base 18-language dictionary from webapp-kit + full en / zh-TW / zh-CN strings for HandsfreeLog Beta.
 // Remaining 15 locales carry complete core shell/update/offline/history strings and cleanly fall back to English for Beta tool labels.
+const APP_LANGS = ['en', 'zh-TW', 'zh-CN'];
 const messages = {
   "en": {
     "name": "English",
@@ -855,4 +856,4 @@ function detectLanguage(preferences, language) {
   return matchLanguage(primary) || 'en';
 }
 
-if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+if (typeof module !== 'undefined') module.exports = { messages, APP_LANGS, matchLanguage, detectLanguage };
